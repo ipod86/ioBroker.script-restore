@@ -400,10 +400,9 @@ class ScriptRestore extends utils.Adapter {
       await tar.x({
         file: tmpFile,
         cwd: tmpDir,
-        gzip: !isPlainTar,
         filter: (p) => targets.has(path.basename(p))
       }).catch(async () => {
-        await tar.x({ file: tmpFile, cwd: tmpDir, gzip: !isPlainTar }).catch(() => {
+        await tar.x({ file: tmpFile, cwd: tmpDir }).catch(() => {
         });
       });
       const found = await this.findFile(tmpDir, [...targets]);
