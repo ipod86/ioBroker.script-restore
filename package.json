@@ -30,7 +30,7 @@
     "basic-ftp": "^6.2.6",
     "ssh2-sftp-client": "^12.1.1",
     "tar": "^7.5.23",
-    "webdav": "^5.11.0"
+    "webdav": "^5.12.0"
   },
   "devDependencies": {
     "@alcalzone/release-script": "^5.2.1",
