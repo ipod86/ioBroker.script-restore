@@ -29,7 +29,7 @@
     "@marsaud/smb2": "^0.18.0",
     "basic-ftp": "^6.2.6",
     "ssh2-sftp-client": "^13.0.1",
-    "tar": "^8.1.8",
+    "tar": "^8.1.10",
     "webdav": "^5.12.0"
   },
   "devDependencies": {
