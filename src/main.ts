@@ -789,7 +789,7 @@ class ScriptRestore extends utils.Adapter {
 				username: this.config.sftpUser,
 				password: this.config.sftpPassword,
 			});
-			const buf = (await sftp.get(remotePath)) as Buffer;
+			const buf = await sftp.get(remotePath);
 			const scripts = await this.parseBuffer(buf, filename);
 			this.sendTo(obj.from, obj.command, { scripts }, obj.callback);
 		} catch (e) {

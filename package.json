@@ -28,7 +28,7 @@
     "@iobroker/adapter-core": "^3.4.3",
     "@marsaud/smb2": "^0.18.0",
     "basic-ftp": "^6.2.6",
-    "ssh2-sftp-client": "^12.1.1",
+    "ssh2-sftp-client": "^13.0.1",
     "tar": "^8.1.8",
     "webdav": "^5.12.0"
   },
@@ -43,7 +43,6 @@
     "@tsconfig/node22": "^22.0.8",
     "@types/iobroker": "npm:@iobroker/types@^7.1.0",
     "@types/node": "^22",
-    "@types/ssh2-sftp-client": "^9.0.6",
     "@types/tar": "^7.0.87",
     "rimraf": "^6.1.5",
     "source-map-support": "^0.5.21",
