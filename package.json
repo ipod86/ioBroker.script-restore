@@ -44,7 +44,7 @@
     "@types/iobroker": "npm:@iobroker/types@^7.1.0",
     "@types/node": "^22",
     "@types/tar": "^7.0.87",
-    "rimraf": "^6.1.5",
+    "rimraf": "^6.1.6",
     "source-map-support": "^0.5.21",
     "ts-node": "^10.9.2",
     "typescript": "^6.0.3"
