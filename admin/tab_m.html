@@ -396,6 +396,39 @@
 		body.dark .restore-modal-success { background: #0d2b1f; border-color: #1a5c38; }
 		body.dark .restore-modal-success p { color: #6fdc9e; }
 
+		/* Diff view */
+		.diff-head { position: sticky; top: 0; z-index: 1; background: #2d2d3a; color: #e0e0e0; padding: 6px 12px; font-family: var(--font-main); font-size: 0.85rem; border-bottom: 1px solid #444; white-space: normal; }
+		.diff-head .diff-add { color: #6fdc9e; } .diff-head .diff-del { color: #ff8a8a; }
+		.diff-head small { color: #9a9ab0; display: block; margin-top: 2px; }
+		.diff-line { display: block; padding-right: 15px; }
+		.diff-line .ln { display: inline-block; width: 3.2em; text-align: right; color: #6c757d; user-select: none; padding-right: 0.6em; }
+		.diff-line .mk { display: inline-block; width: 1.4em; text-align: center; user-select: none; }
+		.diff-line.add { background: rgba(46,160,67,0.22); } .diff-line.add .mk { color: #6fdc9e; }
+		.diff-line.del { background: rgba(248,81,73,0.22); } .diff-line.del .mk { color: #ff8a8a; }
+		.diff-gap { display: block; color: #8a8aa0; background: rgba(255,255,255,0.04); padding: 2px 0 2px 10.6em; font-style: italic; user-select: none; }
+		.diff-info { padding: 24px; font-family: var(--font-main); color: #d4d4d4; white-space: normal; }
+
+		/* History modal */
+		.restore-modal.wide { max-width: 820px; }
+		.hist-list { max-height: 60vh; overflow: auto; margin-top: 8px; }
+		.hist-row { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-bottom: 1px solid #e5e5e5; font-size: 0.85rem; flex-wrap: wrap; }
+		.hist-row .hist-main { flex: 1; min-width: 220px; }
+		.hist-row .hist-main strong { color: #111; }
+		.hist-row .hist-sub { color: #6c757d; font-size: 0.78rem; word-break: break-all; }
+		.hist-row.missing { opacity: 0.6; }
+		.hist-badge { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 0.72rem; margin-left: 6px; background: #d1e7dd; color: #0a3622; }
+		.hist-badge.gone { background: #e9ecef; color: #495057; }
+		.hist-row .btn { padding: 2px 8px; font-size: 0.78rem; }
+		body.dark .hist-row { border-bottom-color: #3a3a5c; }
+		body.dark .hist-row .hist-main strong { color: #e0e0e0; }
+		body.dark .hist-badge { background: #0d2b1f; color: #6fdc9e; }
+		body.dark .hist-badge.gone { background: #3a3a5c; color: #c0c0d0; }
+		.rm-check { display: flex !important; align-items: center; gap: 6px; margin-top: 12px; cursor: pointer; }
+		.restore-modal select { width: 100%; padding: 7px 8px; border: 1px solid #ced4da; border-radius: 4px; font-size: 0.9rem; font-family: var(--font-main); margin-bottom: 12px; }
+		body.dark .restore-modal select { background: #1a1a2e; border-color: #4a4a6a; color: #e0e0e0; }
+		.rm-bulk-list { max-height: 140px; overflow: auto; font-family: 'Consolas', monospace; font-size: 0.78rem; color: #555; margin-top: 6px; }
+		body.dark .rm-bulk-list { color: #aaa; }
+
 		/* Responsive */
 		@media (max-width: 768px) {
 			.toolbar { padding: 6px 8px; }
@@ -420,13 +453,21 @@
 		<div class="restore-modal" onclick="event.stopPropagation()">
 			<h3 data-i18n="modalTitle">In ioBroker laden</h3>
 			<div class="restore-modal-meta">
+				<div id="rmBulkInfo" style="display:none;"><strong id="rmBulkCount"></strong><div class="rm-bulk-list" id="rmBulkList"></div></div>
+				<div id="rmSingleInfo">
 				<div><span data-i18n="modalLabelScript">Skript:</span> <strong id="rmScriptName"></strong></div>
 				<div><span data-i18n="modalLabelPath">Pfad:</span> <strong id="rmScriptPath"></strong></div>
 				<div><span data-i18n="modalLabelType">Typ:</span> <strong id="rmScriptType"></strong></div>
+				</div>
+			</div>
+			<div id="rmInstanceRow" style="display:none;">
+				<label for="rmInstance" data-i18n="modalLabelInstance">Instanz</label>
+				<select id="rmInstance"></select>
 			</div>
 			<label for="rmSuffix" data-i18n="modalLabelSuffix">Suffix (wird an den Skriptnamen angehängt)</label>
 			<input type="text" id="rmSuffix" value="_rcvr" oninput="updateRestorePreview();">
 			<div class="restore-modal-preview" id="rmPreview"></div>
+			<label class="rm-check" id="rmBulkOverwriteRow" style="display:none;"><input type="checkbox" id="rmBulkOverwrite"> <span data-i18n="bulkOverwrite">Vorhandene Skripte überschreiben</span></label>
 			<div class="restore-modal-warning" id="rmWarning">
 				<p></p>
 				<div class="rmw-actions">
@@ -445,6 +486,18 @@
 				<span id="rmMsg" style="flex:1;font-size:0.85rem;align-self:center;"></span>
 				<button class="btn btn-outline" onclick="closeRestoreModal()" data-i18n="modalCancel">Schließen</button>
 				<button class="btn btn-outline-success" id="rmConfirmBtn" onclick="confirmRestoreScript(false)" data-i18n="modalLoad">Laden</button>
+			</div>
+		</div>
+	</div>
+
+	<!-- History Modal -->
+	<div class="restore-modal-overlay" id="historyOverlay" onclick="closeHistory(event)">
+		<div class="restore-modal wide" onclick="event.stopPropagation()">
+			<h3 id="histTitle"></h3>
+			<div class="restore-modal-preview" id="histInfo"></div>
+			<div class="hist-list" id="histList"></div>
+			<div class="restore-modal-footer">
+				<button class="btn btn-outline" onclick="closeHistory()" data-i18n="modalCancel">Schließen</button>
 			</div>
 		</div>
 	</div>
@@ -490,6 +543,7 @@
 				<button type="button" class="btn btn-outline" onclick="loadHttpUrl()" data-i18n="httpLoadBtn">🌐 URL laden</button>
 			</div>
 			<button id="zipBtn" class="btn btn-outline" onclick="downloadZip()" style="display:none;" data-i18n="zipBtn">📦 ZIP</button>
+			<button id="bulkRestoreBtn" class="btn btn-outline-success" onclick="openBulkRestoreModal()" style="display:none;"></button>
 			<span class="status-msg" id="statusMsg" data-i18n="statusDefault">Backup laden oder Quelle wählen</span>
 		</div>
 	</div>
@@ -517,6 +571,8 @@
 				<div class="action-bar-inner">
 					<div class="btn-group" id="viewSwitcher"></div>
 					<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+						<button onclick="compareWithCurrent()" class="btn btn-outline-light" id="compareBtn" data-i18n="compareBtn">⇄ Vergleichen</button>
+						<button onclick="openHistory()" class="btn btn-outline-light" id="historyBtn" data-i18n="historyBtn">🕘 Verlauf</button>
 						<button onclick="openRestoreModal()" class="btn btn-outline-success" id="restoreBtn" data-i18n="restoreBtn">In ioBroker laden</button>
 						<button onclick="copyCode(this)" class="btn btn-outline-light" data-i18n="copyBtnAction">Code Kopieren</button>
 						<button onclick="downloadActive()" class="btn btn-primary" id="dlBtn" data-i18n="downloadBtn">Download</button>
@@ -541,6 +597,32 @@
 		// === i18n ===
 		const TRANSLATIONS = {
 			de: {
+				compareBtn: "⇄ Vergleichen",
+				historyBtn: "🕘 Verlauf",
+				bulkRestoreBtn: "♻ Auswahl laden ({n})",
+				bulkTitle: "{n} Skripte in ioBroker laden",
+				bulkOverwrite: "Vorhandene Skripte überschreiben",
+				bulkProgress: "⏳ {i} / {n}...",
+				bulkResult: "✓ {ok} geladen, {skip} übersprungen (existieren bereits), {err} Fehler",
+				modalLabelInstance: "Instanz",
+				modalInstanceAsBackup: "Wie im Backup",
+				diffTooBig: "Zu viele Unterschiede für die Anzeige.",
+				diffGenNote: "Bei Blockly und Rules wird der erzeugte JavaScript-Code verglichen.",
+				diffIdentical: "✓ Identisch, keine Unterschiede.",
+				diffUnchanged: "… {n} unveränderte Zeilen …",
+				diffNotExists: "Dieses Skript gibt es in ioBroker nicht (mehr).",
+				diffLabelBackup: "Backup",
+				diffLabelCurrent: "Aktuell in ioBroker",
+				histTitle: "Verlauf: {name}",
+				histSearching: "Durchsuche lokale Backups... (kann bei vielen Backups etwas dauern)",
+				histInfo: "{n} lokale Backups durchsucht, {v} verschiedene Fassungen gefunden.",
+				histNone: "Das Skript ist in keinem lokalen Backup enthalten.",
+				histBackups: "{n} Backup(s)",
+				histMissing: "nicht enthalten",
+				histCurrent: "= aktuell in ioBroker",
+				histOpen: "Öffnen",
+				histDiffCurrent: "⇄ Aktuell",
+				histDiffPrev: "⇄ Vorversion",
 				loaderLoading:     'Lade Backup...',
 				loaderProcessing:  'Verarbeite...',
 				modalTitle:        'In ioBroker laden',
@@ -602,6 +684,32 @@
 				loaderLoadingUrl:              'Lade URL...',
 			},
 			en: {
+				compareBtn: "⇄ Compare",
+				historyBtn: "🕘 History",
+				bulkRestoreBtn: "♻ Load selection ({n})",
+				bulkTitle: "Load {n} scripts into ioBroker",
+				bulkOverwrite: "Overwrite existing scripts",
+				bulkProgress: "⏳ {i} / {n}...",
+				bulkResult: "✓ {ok} loaded, {skip} skipped (already exist), {err} errors",
+				modalLabelInstance: "Instance",
+				modalInstanceAsBackup: "As in backup",
+				diffTooBig: "Too many differences to display.",
+				diffGenNote: "For Blockly and Rules the generated JavaScript code is compared.",
+				diffIdentical: "✓ Identical, no differences.",
+				diffUnchanged: "… {n} unchanged lines …",
+				diffNotExists: "This script does not exist in ioBroker (anymore).",
+				diffLabelBackup: "Backup",
+				diffLabelCurrent: "Current in ioBroker",
+				histTitle: "History: {name}",
+				histSearching: "Searching local backups... (may take a while with many backups)",
+				histInfo: "{n} local backups searched, {v} different versions found.",
+				histNone: "The script is not contained in any local backup.",
+				histBackups: "{n} backup(s)",
+				histMissing: "not contained",
+				histCurrent: "= current in ioBroker",
+				histOpen: "Open",
+				histDiffCurrent: "⇄ Current",
+				histDiffPrev: "⇄ Previous",
 				loaderLoading:     'Loading backup...',
 				loaderProcessing:  'Processing...',
 				modalTitle:        'Load into ioBroker',
@@ -663,6 +771,32 @@
 				loaderLoadingUrl:              'Loading URL...',
 			},
 			fr: {
+				compareBtn: "⇄ Comparer",
+				historyBtn: "🕘 Historique",
+				bulkRestoreBtn: "♻ Charger la sélection ({n})",
+				bulkTitle: "Charger {n} scripts dans ioBroker",
+				bulkOverwrite: "Écraser les scripts existants",
+				bulkProgress: "⏳ {i} / {n}...",
+				bulkResult: "✓ {ok} chargés, {skip} ignorés (existent déjà), {err} erreurs",
+				modalLabelInstance: "Instance",
+				modalInstanceAsBackup: "Comme dans la sauvegarde",
+				diffTooBig: "Trop de différences à afficher.",
+				diffGenNote: "Pour Blockly et Rules, le code JavaScript généré est comparé.",
+				diffIdentical: "✓ Identique, aucune différence.",
+				diffUnchanged: "… {n} lignes inchangées …",
+				diffNotExists: "Ce script n'existe pas (plus) dans ioBroker.",
+				diffLabelBackup: "Sauvegarde",
+				diffLabelCurrent: "Actuel dans ioBroker",
+				histTitle: "Historique : {name}",
+				histSearching: "Recherche dans les sauvegardes locales... (peut prendre du temps)",
+				histInfo: "{n} sauvegardes locales parcourues, {v} versions différentes trouvées.",
+				histNone: "Le script ne figure dans aucune sauvegarde locale.",
+				histBackups: "{n} sauvegarde(s)",
+				histMissing: "absent",
+				histCurrent: "= actuel dans ioBroker",
+				histOpen: "Ouvrir",
+				histDiffCurrent: "⇄ Actuel",
+				histDiffPrev: "⇄ Précédente",
 				loaderLoading:     'Chargement de la sauvegarde...',
 				loaderProcessing:  'Traitement en cours...',
 				modalTitle:        'Charger dans ioBroker',
@@ -724,6 +858,32 @@
 				loaderLoadingUrl:              'Chargement de l\'URL...',
 			},
 			es: {
+				compareBtn: "⇄ Comparar",
+				historyBtn: "🕘 Historial",
+				bulkRestoreBtn: "♻ Cargar selección ({n})",
+				bulkTitle: "Cargar {n} scripts en ioBroker",
+				bulkOverwrite: "Sobrescribir scripts existentes",
+				bulkProgress: "⏳ {i} / {n}...",
+				bulkResult: "✓ {ok} cargados, {skip} omitidos (ya existen), {err} errores",
+				modalLabelInstance: "Instancia",
+				modalInstanceAsBackup: "Como en la copia",
+				diffTooBig: "Demasiadas diferencias para mostrar.",
+				diffGenNote: "En Blockly y Rules se compara el código JavaScript generado.",
+				diffIdentical: "✓ Idéntico, sin diferencias.",
+				diffUnchanged: "… {n} líneas sin cambios …",
+				diffNotExists: "Este script no existe (ya) en ioBroker.",
+				diffLabelBackup: "Copia de seguridad",
+				diffLabelCurrent: "Actual en ioBroker",
+				histTitle: "Historial: {name}",
+				histSearching: "Buscando en copias locales... (puede tardar con muchas copias)",
+				histInfo: "{n} copias locales revisadas, {v} versiones distintas encontradas.",
+				histNone: "El script no está en ninguna copia local.",
+				histBackups: "{n} copia(s)",
+				histMissing: "no incluido",
+				histCurrent: "= actual en ioBroker",
+				histOpen: "Abrir",
+				histDiffCurrent: "⇄ Actual",
+				histDiffPrev: "⇄ Anterior",
 				loaderLoading:     'Cargando copia de seguridad...',
 				loaderProcessing:  'Procesando...',
 				modalTitle:        'Cargar en ioBroker',
@@ -785,6 +945,32 @@
 				loaderLoadingUrl:              'Cargando URL...',
 			},
 			it: {
+				compareBtn: "⇄ Confronta",
+				historyBtn: "🕘 Cronologia",
+				bulkRestoreBtn: "♻ Carica selezione ({n})",
+				bulkTitle: "Carica {n} script in ioBroker",
+				bulkOverwrite: "Sovrascrivi script esistenti",
+				bulkProgress: "⏳ {i} / {n}...",
+				bulkResult: "✓ {ok} caricati, {skip} saltati (esistono già), {err} errori",
+				modalLabelInstance: "Istanza",
+				modalInstanceAsBackup: "Come nel backup",
+				diffTooBig: "Troppe differenze da visualizzare.",
+				diffGenNote: "Per Blockly e Rules viene confrontato il codice JavaScript generato.",
+				diffIdentical: "✓ Identico, nessuna differenza.",
+				diffUnchanged: "… {n} righe invariate …",
+				diffNotExists: "Questo script non esiste (più) in ioBroker.",
+				diffLabelBackup: "Backup",
+				diffLabelCurrent: "Attuale in ioBroker",
+				histTitle: "Cronologia: {name}",
+				histSearching: "Ricerca nei backup locali... (può richiedere tempo)",
+				histInfo: "{n} backup locali esaminati, {v} versioni diverse trovate.",
+				histNone: "Lo script non è contenuto in nessun backup locale.",
+				histBackups: "{n} backup",
+				histMissing: "non presente",
+				histCurrent: "= attuale in ioBroker",
+				histOpen: "Apri",
+				histDiffCurrent: "⇄ Attuale",
+				histDiffPrev: "⇄ Precedente",
 				loaderLoading:     'Caricamento backup...',
 				loaderProcessing:  'Elaborazione...',
 				modalTitle:        'Carica in ioBroker',
@@ -846,6 +1032,32 @@
 				loaderLoadingUrl:              'Caricamento URL...',
 			},
 			nl: {
+				compareBtn: "⇄ Vergelijken",
+				historyBtn: "🕘 Geschiedenis",
+				bulkRestoreBtn: "♻ Selectie laden ({n})",
+				bulkTitle: "{n} scripts in ioBroker laden",
+				bulkOverwrite: "Bestaande scripts overschrijven",
+				bulkProgress: "⏳ {i} / {n}...",
+				bulkResult: "✓ {ok} geladen, {skip} overgeslagen (bestaan al), {err} fouten",
+				modalLabelInstance: "Instantie",
+				modalInstanceAsBackup: "Zoals in back-up",
+				diffTooBig: "Te veel verschillen om weer te geven.",
+				diffGenNote: "Bij Blockly en Rules wordt de gegenereerde JavaScript-code vergeleken.",
+				diffIdentical: "✓ Identiek, geen verschillen.",
+				diffUnchanged: "… {n} ongewijzigde regels …",
+				diffNotExists: "Dit script bestaat (niet meer) in ioBroker.",
+				diffLabelBackup: "Back-up",
+				diffLabelCurrent: "Huidig in ioBroker",
+				histTitle: "Geschiedenis: {name}",
+				histSearching: "Lokale back-ups doorzoeken... (kan even duren)",
+				histInfo: "{n} lokale back-ups doorzocht, {v} verschillende versies gevonden.",
+				histNone: "Het script komt in geen enkele lokale back-up voor.",
+				histBackups: "{n} back-up(s)",
+				histMissing: "niet aanwezig",
+				histCurrent: "= huidig in ioBroker",
+				histOpen: "Openen",
+				histDiffCurrent: "⇄ Huidig",
+				histDiffPrev: "⇄ Vorige",
 				loaderLoading:     'Back-up laden...',
 				loaderProcessing:  'Verwerken...',
 				modalTitle:        'Laden in ioBroker',
@@ -907,6 +1119,32 @@
 				loaderLoadingUrl:              'URL laden...',
 			},
 			pl: {
+				compareBtn: "⇄ Porównaj",
+				historyBtn: "🕘 Historia",
+				bulkRestoreBtn: "♻ Wczytaj zaznaczone ({n})",
+				bulkTitle: "Wczytaj {n} skryptów do ioBroker",
+				bulkOverwrite: "Nadpisz istniejące skrypty",
+				bulkProgress: "⏳ {i} / {n}...",
+				bulkResult: "✓ wczytano {ok}, pominięto {skip} (już istnieją), błędy: {err}",
+				modalLabelInstance: "Instancja",
+				modalInstanceAsBackup: "Jak w kopii",
+				diffTooBig: "Zbyt wiele różnic do wyświetlenia.",
+				diffGenNote: "Dla Blockly i Rules porównywany jest wygenerowany kod JavaScript.",
+				diffIdentical: "✓ Identyczne, brak różnic.",
+				diffUnchanged: "… {n} niezmienionych wierszy …",
+				diffNotExists: "Ten skrypt nie istnieje (już) w ioBroker.",
+				diffLabelBackup: "Kopia zapasowa",
+				diffLabelCurrent: "Aktualny w ioBroker",
+				histTitle: "Historia: {name}",
+				histSearching: "Przeszukiwanie lokalnych kopii... (może chwilę potrwać)",
+				histInfo: "Przeszukano {n} lokalnych kopii, znaleziono {v} różnych wersji.",
+				histNone: "Skrypt nie występuje w żadnej lokalnej kopii.",
+				histBackups: "kopie: {n}",
+				histMissing: "brak",
+				histCurrent: "= aktualny w ioBroker",
+				histOpen: "Otwórz",
+				histDiffCurrent: "⇄ Aktualny",
+				histDiffPrev: "⇄ Poprzednia",
 				loaderLoading:     'Wczytywanie kopii zapasowej...',
 				loaderProcessing:  'Przetwarzanie...',
 				modalTitle:        'Wczytaj do ioBroker',
@@ -968,6 +1206,32 @@
 				loaderLoadingUrl:              'Ładowanie URL...',
 			},
 			pt: {
+				compareBtn: "⇄ Comparar",
+				historyBtn: "🕘 Histórico",
+				bulkRestoreBtn: "♻ Carregar seleção ({n})",
+				bulkTitle: "Carregar {n} scripts no ioBroker",
+				bulkOverwrite: "Substituir scripts existentes",
+				bulkProgress: "⏳ {i} / {n}...",
+				bulkResult: "✓ {ok} carregados, {skip} ignorados (já existem), {err} erros",
+				modalLabelInstance: "Instância",
+				modalInstanceAsBackup: "Como no backup",
+				diffTooBig: "Diferenças demais para exibir.",
+				diffGenNote: "Para Blockly e Rules é comparado o código JavaScript gerado.",
+				diffIdentical: "✓ Idêntico, sem diferenças.",
+				diffUnchanged: "… {n} linhas inalteradas …",
+				diffNotExists: "Este script não existe (mais) no ioBroker.",
+				diffLabelBackup: "Backup",
+				diffLabelCurrent: "Atual no ioBroker",
+				histTitle: "Histórico: {name}",
+				histSearching: "Pesquisando backups locais... (pode demorar)",
+				histInfo: "{n} backups locais pesquisados, {v} versões diferentes encontradas.",
+				histNone: "O script não está em nenhum backup local.",
+				histBackups: "{n} backup(s)",
+				histMissing: "ausente",
+				histCurrent: "= atual no ioBroker",
+				histOpen: "Abrir",
+				histDiffCurrent: "⇄ Atual",
+				histDiffPrev: "⇄ Anterior",
 				loaderLoading:     'A carregar cópia de segurança...',
 				loaderProcessing:  'A processar...',
 				modalTitle:        'Carregar no ioBroker',
@@ -1029,6 +1293,32 @@
 				loaderLoadingUrl:              'A carregar URL...',
 			},
 			ru: {
+				compareBtn: "⇄ Сравнить",
+				historyBtn: "🕘 История",
+				bulkRestoreBtn: "♻ Загрузить выбранные ({n})",
+				bulkTitle: "Загрузить {n} скриптов в ioBroker",
+				bulkOverwrite: "Перезаписать существующие скрипты",
+				bulkProgress: "⏳ {i} / {n}...",
+				bulkResult: "✓ загружено {ok}, пропущено {skip} (уже существуют), ошибок {err}",
+				modalLabelInstance: "Экземпляр",
+				modalInstanceAsBackup: "Как в резервной копии",
+				diffTooBig: "Слишком много различий для отображения.",
+				diffGenNote: "Для Blockly и Rules сравнивается сгенерированный код JavaScript.",
+				diffIdentical: "✓ Идентично, различий нет.",
+				diffUnchanged: "… {n} неизменённых строк …",
+				diffNotExists: "Этого скрипта (больше) нет в ioBroker.",
+				diffLabelBackup: "Резервная копия",
+				diffLabelCurrent: "Текущий в ioBroker",
+				histTitle: "История: {name}",
+				histSearching: "Поиск в локальных резервных копиях... (может занять время)",
+				histInfo: "Просмотрено локальных копий: {n}, найдено разных версий: {v}.",
+				histNone: "Скрипт не найден ни в одной локальной копии.",
+				histBackups: "копий: {n}",
+				histMissing: "отсутствует",
+				histCurrent: "= текущий в ioBroker",
+				histOpen: "Открыть",
+				histDiffCurrent: "⇄ Текущий",
+				histDiffPrev: "⇄ Предыдущая",
 				loaderLoading:     'Загрузка резервной копии...',
 				loaderProcessing:  'Обработка...',
 				modalTitle:        'Загрузить в ioBroker',
@@ -1090,6 +1380,32 @@
 				loaderLoadingUrl:              'Загрузка URL...',
 			},
 			uk: {
+				compareBtn: "⇄ Порівняти",
+				historyBtn: "🕘 Історія",
+				bulkRestoreBtn: "♻ Завантажити вибрані ({n})",
+				bulkTitle: "Завантажити {n} скриптів в ioBroker",
+				bulkOverwrite: "Перезаписати наявні скрипти",
+				bulkProgress: "⏳ {i} / {n}...",
+				bulkResult: "✓ завантажено {ok}, пропущено {skip} (вже існують), помилок {err}",
+				modalLabelInstance: "Екземпляр",
+				modalInstanceAsBackup: "Як у резервній копії",
+				diffTooBig: "Забагато відмінностей для відображення.",
+				diffGenNote: "Для Blockly та Rules порівнюється згенерований код JavaScript.",
+				diffIdentical: "✓ Ідентично, відмінностей немає.",
+				diffUnchanged: "… {n} незмінених рядків …",
+				diffNotExists: "Цього скрипта (більше) немає в ioBroker.",
+				diffLabelBackup: "Резервна копія",
+				diffLabelCurrent: "Поточний в ioBroker",
+				histTitle: "Історія: {name}",
+				histSearching: "Пошук у локальних резервних копіях... (може тривати)",
+				histInfo: "Переглянуто локальних копій: {n}, знайдено різних версій: {v}.",
+				histNone: "Скрипт не знайдено в жодній локальній копії.",
+				histBackups: "копій: {n}",
+				histMissing: "відсутній",
+				histCurrent: "= поточний в ioBroker",
+				histOpen: "Відкрити",
+				histDiffCurrent: "⇄ Поточний",
+				histDiffPrev: "⇄ Попередня",
 				loaderLoading:     'Завантаження резервної копії...',
 				loaderProcessing:  'Обробка...',
 				modalTitle:        'Завантажити в ioBroker',
@@ -1151,6 +1467,32 @@
 				loaderLoadingUrl:              'Завантаження URL...',
 			},
 			'zh-cn': {
+				compareBtn: "⇄ 比较",
+				historyBtn: "🕘 历史",
+				bulkRestoreBtn: "♻ 加载所选 ({n})",
+				bulkTitle: "将 {n} 个脚本加载到 ioBroker",
+				bulkOverwrite: "覆盖现有脚本",
+				bulkProgress: "⏳ {i} / {n}...",
+				bulkResult: "✓ 已加载 {ok}，跳过 {skip}（已存在），错误 {err}",
+				modalLabelInstance: "实例",
+				modalInstanceAsBackup: "与备份相同",
+				diffTooBig: "差异过多，无法显示。",
+				diffGenNote: "对于 Blockly 和 Rules，比较的是生成的 JavaScript 代码。",
+				diffIdentical: "✓ 完全相同，没有差异。",
+				diffUnchanged: "… {n} 行未更改 …",
+				diffNotExists: "此脚本在 ioBroker 中不存在（或已删除）。",
+				diffLabelBackup: "备份",
+				diffLabelCurrent: "ioBroker 中的当前版本",
+				histTitle: "历史：{name}",
+				histSearching: "正在搜索本地备份...（备份较多时可能需要一些时间）",
+				histInfo: "已搜索 {n} 个本地备份，找到 {v} 个不同版本。",
+				histNone: "任何本地备份中都没有此脚本。",
+				histBackups: "{n} 个备份",
+				histMissing: "不包含",
+				histCurrent: "= ioBroker 中的当前版本",
+				histOpen: "打开",
+				histDiffCurrent: "⇄ 当前",
+				histDiffPrev: "⇄ 上一版本",
 				loaderLoading:     '正在加载备份...',
 				loaderProcessing:  '处理中...',
 				modalTitle:        '加载到 ioBroker',
@@ -1352,7 +1694,7 @@
 			} catch(e) {}
 		}
 
-		function sendTo(command, message, callback) {
+		function sendTo(command, message, callback, timeoutMs) {
 			if (!socket) {
 				callback({ error: t('noSocket').replace('{i}', instance) });
 				return;
@@ -1362,7 +1704,7 @@
 				if (done) return;
 				done = true;
 				callback({ error: t('timeout').replace('{i}', instance) });
-			}, 30000);
+			}, timeoutMs || 30000);
 			const wrapped = (result) => {
 				if (done) return;
 				done = true;
@@ -1443,6 +1785,17 @@
 		}
 
 		// === Browser-side JSON/JSONL parser (same logic as adapter backend) ===
+		// Keeps the settings of the script from the backup that a restore should carry over
+		function scriptMeta(c) {
+			const m = {};
+			const eng = typeof c.engine === 'string' ? c.engine.replace(/^system\.adapter\./, '') : '';
+			if (/^javascript\.\d+$/.test(eng)) m.engine = eng;
+			if (typeof c.desc === 'string' && c.desc) m.desc = c.desc;
+			if (typeof c.debug === 'boolean') m.debug = c.debug;
+			if (typeof c.verbose === 'boolean') m.verbose = c.verbose;
+			return m;
+		}
+
 		function processItem(key, val, scripts) {
 			if (!key || typeof val !== 'object' || val === null) return;
 			const v = val;
@@ -1459,7 +1812,7 @@
 			const no = c.name;
 			if (typeof no === 'object' && no !== null) name = no.de || no.en || Object.values(no)[0] || key.split('.').pop();
 			else name = (typeof no === 'string' && no) ? no : (key.split('.').pop() || key);
-			scripts.push({ name, path: key.startsWith('script.js.') ? key.slice(10) : key, type: stype, source: typeof c.source === 'string' ? c.source : '' });
+			scripts.push(Object.assign({ name, path: key.startsWith('script.js.') ? key.slice(10) : key, type: stype, source: typeof c.source === 'string' ? c.source : '' }, scriptMeta(c)));
 		}
 
 		function parseJsonContent(text, filename) {
@@ -1596,7 +1949,7 @@
 				let name;
 				if (typeof no === 'object' && no !== null) name = no.de || no.en || Object.values(no)[0] || ioPath.split('.').pop();
 				else name = (typeof no === 'string' && no) ? no : ioPath.split('.').pop();
-				scripts.push({ name, path: ioPath, type, source: c.source });
+				scripts.push(Object.assign({ name, path: ioPath, type, source: c.source }, scriptMeta(c)));
 			}
 			return scripts.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
 		}
@@ -1679,6 +2032,9 @@
 
 
 		// === Source Config ===
+		let localEnabled = true;
+		let jsInstances = [];
+
 		function loadSourceConfig(attempt) {
 			attempt = attempt || 0;
 			sendTo('getSourceConfig', {}, function(result) {
@@ -1690,7 +2046,9 @@
 					const l = normLang(result.language);
 					if (TRANSLATIONS[l] && l !== LANG) { LANG = l; applyTranslations(); }
 				}
-				if (result.localEnabled === false) document.getElementById('localDropdown').style.display = 'none';
+				localEnabled = result.localEnabled !== false;
+				if (!localEnabled) document.getElementById('localDropdown').style.display = 'none';
+				sendTo('getJsInstances', {}, function(r) { if (r && Array.isArray(r.instances)) jsInstances = r.instances; });
 				if (result.ftpEnabled) document.getElementById('ftpDropdown').style.display = '';
 				if (result.smbEnabled) document.getElementById('smbDropdown').style.display = '';
 				if (result.sftpEnabled) document.getElementById('sftpDropdown').style.display = '';
@@ -1815,7 +2173,14 @@
 			}
 			const cb = el.querySelector('.sel-box');
 			if (cb) cb.textContent = selectedIndices.has(idx) ? '☑' : '☐';
+			updateSelectionButtons();
+		}
+
+		function updateSelectionButtons() {
 			document.getElementById('zipBtn').style.display = selectedIndices.size > 1 ? '' : 'none';
+			const bb = document.getElementById('bulkRestoreBtn');
+			bb.style.display = selectedIndices.size > 0 ? '' : 'none';
+			bb.textContent = t('bulkRestoreBtn').replace('{n}', selectedIndices.size);
 		}
 
 		function loadJsZip() {
@@ -1855,7 +2220,7 @@
 			scriptsData = scripts;
 			cur = { index: -1 };
 			selectedIndices.clear();
-			document.getElementById('zipBtn').style.display = 'none';
+			updateSelectionButtons();
 			openFolders.clear();
 			isAllExpanded = false;
 			document.getElementById('expandToggleBtn').innerHTML = '📂';
@@ -2054,6 +2419,7 @@
 
 			document.getElementById('actionBar').style.display = 'block';
 			document.getElementById('codeContainer').className = 'code-display';
+			document.getElementById('historyBtn').style.display = localEnabled ? '' : 'none';
 
 			const vs = document.getElementById('viewSwitcher');
 			vs.innerHTML = '<button onclick="showView(\'src\')" class="btn btn-outline-light" id="btn-src">' + (cur.type === 'TypeScript' ? 'TS' : 'JS') + '</button>';
@@ -2176,7 +2542,8 @@
 			document.getElementById('codeContainer').innerHTML =
 				hl.split('\n').map(l => '<span class="code-line">' + (l || ' ') + '</span>').join('');
 			const dlBtn = document.getElementById('dlBtn');
-			if (v === 'xml') dlBtn.textContent = 'DL .xml';
+			if (v === 'diff') dlBtn.textContent = 'DL .diff';
+			else if (v === 'xml') dlBtn.textContent = 'DL .xml';
 			else if (v === 'rule') dlBtn.textContent = 'DL .json';
 			else dlBtn.textContent = cur.type === 'TypeScript' ? 'DL .ts' : 'DL .js';
 		}
@@ -2200,7 +2567,7 @@
 
 		function downloadActive() {
 			const txt = cur[cur.activeView] || '';
-			const ext = cur.activeView === 'xml' ? '.xml' : (cur.activeView === 'rule' ? '.json' : (cur.type === 'TypeScript' ? '.ts' : '.js'));
+			const ext = cur.activeView === 'diff' ? '.diff' : cur.activeView === 'xml' ? '.xml' : (cur.activeView === 'rule' ? '.json' : (cur.type === 'TypeScript' ? '.ts' : '.js'));
 			const a = document.createElement('a');
 			a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain' }));
 			a.download = (cur.name || 'script') + ext;
@@ -2220,12 +2587,29 @@
 		// === Restore Modal ===
 		let _restoredScriptId = null;
 
-		function openRestoreModal() {
-			if (cur.index < 0) return;
-			const s = scriptsData[cur.index];
-			document.getElementById('rmScriptName').textContent = s.name;
-			document.getElementById('rmScriptPath').textContent = s.path;
-			document.getElementById('rmScriptType').textContent = s.type;
+		let bulkMode = false;
+
+		function fillInstanceSelect(engine) {
+			const row = document.getElementById('rmInstanceRow');
+			const sel = document.getElementById('rmInstance');
+			row.style.display = jsInstances.length > 1 ? '' : 'none';
+			sel.innerHTML = '';
+			const asBackup = document.createElement('option');
+			asBackup.value = '';
+			asBackup.textContent = t('modalInstanceAsBackup') + (engine ? ' (' + engine + ')' : '');
+			sel.appendChild(asBackup);
+			jsInstances.forEach(i => { const o = document.createElement('option'); o.value = i; o.textContent = i; sel.appendChild(o); });
+			sel.value = '';
+			sel.disabled = false;
+		}
+
+		function restorePayload(s, suffix, overwrite) {
+			const chosen = document.getElementById('rmInstance').value;
+			return { path: s.path, name: s.name, type: s.type, source: s.source, suffix, overwrite: !!overwrite,
+				engine: chosen || s.engine || '', desc: s.desc || '', debug: !!s.debug, verbose: !!s.verbose };
+		}
+
+		function resetRestoreModal() {
 			document.getElementById('rmSuffix').value = '_rcvr';
 			document.getElementById('rmSuffix').disabled = false;
 			document.getElementById('rmMsg').textContent = '';
@@ -2233,7 +2617,64 @@
 			document.getElementById('rmWarning').style.display = 'none';
 			document.getElementById('rmSuccess').style.display = 'none';
 			document.getElementById('rmConfirmBtn').disabled = false;
+			document.getElementById('rmConfirmBtn').style.display = '';
+			document.getElementById('rmBulkOverwrite').checked = false;
+			document.getElementById('rmMsg').title = '';
 			_restoredScriptId = null;
+		}
+
+		function openBulkRestoreModal() {
+			if (!selectedIndices.size) return;
+			bulkMode = true;
+			resetRestoreModal();
+			const list = [...selectedIndices].map(i => scriptsData[i]);
+			document.getElementById('rmSingleInfo').style.display = 'none';
+			document.getElementById('rmBulkInfo').style.display = '';
+			document.getElementById('rmBulkOverwriteRow').style.display = '';
+			document.getElementById('rmBulkCount').textContent = t('bulkTitle').replace('{n}', list.length);
+			document.getElementById('rmBulkList').innerHTML = list.map(s => escapeHTML(s.path)).join('<br>');
+			fillInstanceSelect('');
+			updateRestorePreview();
+			document.getElementById('restoreModalOverlay').classList.add('open');
+		}
+
+		async function confirmBulkRestore() {
+			const list = [...selectedIndices].map(i => scriptsData[i]);
+			const suffix = document.getElementById('rmSuffix').value.trim();
+			const overwrite = document.getElementById('rmBulkOverwrite').checked;
+			const msgEl = document.getElementById('rmMsg');
+			const btn = document.getElementById('rmConfirmBtn');
+			btn.disabled = true;
+			document.getElementById('rmSuffix').disabled = true;
+			document.getElementById('rmInstance').disabled = true;
+			let ok = 0, skip = 0, err = 0;
+			const errors = [];
+			for (let i = 0; i < list.length; i++) {
+				msgEl.style.color = '#aaa';
+				msgEl.textContent = t('bulkProgress').replace('{i}', i + 1).replace('{n}', list.length);
+				const r = await new Promise(res => sendTo('restoreScript', restorePayload(list[i], suffix, overwrite), res));
+				if (r && r.success) ok++;
+				else if (r && r.exists) skip++;
+				else { err++; errors.push(list[i].path + ': ' + ((r && r.error) || '?')); }
+			}
+			msgEl.style.color = err ? '#dc3545' : '#198754';
+			msgEl.textContent = t('bulkResult').replace('{ok}', ok).replace('{skip}', skip).replace('{err}', err);
+			if (errors.length) msgEl.title = errors.join('\n');
+			btn.style.display = 'none';
+		}
+
+		function openRestoreModal() {
+			if (cur.index < 0) return;
+			bulkMode = false;
+			document.getElementById('rmSingleInfo').style.display = '';
+			document.getElementById('rmBulkInfo').style.display = 'none';
+			document.getElementById('rmBulkOverwriteRow').style.display = 'none';
+			const s = scriptsData[cur.index];
+			fillInstanceSelect(s.engine);
+			resetRestoreModal();
+			document.getElementById('rmScriptName').textContent = s.name;
+			document.getElementById('rmScriptPath').textContent = s.path;
+			document.getElementById('rmScriptType').textContent = s.type;
 			updateRestorePreview();
 			document.getElementById('restoreModalOverlay').classList.add('open');
 			setTimeout(() => document.getElementById('rmSuffix').focus(), 50);
@@ -2249,6 +2690,11 @@
 		}
 
 		function updateRestorePreview() {
+			if (bulkMode) {
+				const suffix = document.getElementById('rmSuffix').value.trim();
+				document.getElementById('rmPreview').textContent = suffix ? '→ script.js.…' + suffix : '';
+				return;
+			}
 			if (cur.index < 0) return;
 			const s = scriptsData[cur.index];
 			const suffix = document.getElementById('rmSuffix').value.trim();
@@ -2258,6 +2704,7 @@
 		}
 
 		function confirmRestoreScript(overwrite) {
+			if (bulkMode) { confirmBulkRestore(); return; }
 			if (cur.index < 0) return;
 			const s = scriptsData[cur.index];
 			const suffix = document.getElementById('rmSuffix').value.trim();
@@ -2266,7 +2713,7 @@
 			msgEl.style.color = '#aaa';
 			msgEl.textContent = t('modalLoading');
 			confirmBtn.disabled = true;
-			sendTo('restoreScript', { path: s.path, name: s.name, type: s.type, source: s.source, suffix, overwrite: !!overwrite }, function(result) {
+			sendTo('restoreScript', restorePayload(s, suffix, overwrite), function(result) {
 				if (result && result.exists) {
 					document.querySelector('#rmWarning p').innerHTML = t('modalWarning').replace('{path}', '<code>' + escapeHTML(result.id.replace(/^script\.js\./, '')) + '</code>');
 					document.getElementById('rmWarning').style.display = 'block';
@@ -2319,6 +2766,227 @@
 					p.style.color = '#dc3545';
 				}
 			});
+		}
+
+		// === Diff (Myers, line based) ===
+		function codePart(src) {
+			return (src || '').replace(/\n?\/\/(JTND[A-Za-z0-9+/=%]+)\s*$/, '').replace(/\n?\/\/\{.*"triggers".*\}\s*$/, '');
+		}
+
+		function diffLines(aText, bText) {
+			const a = aText.split('\n'), b = bText.split('\n');
+			let pre = 0;
+			while (pre < a.length && pre < b.length && a[pre] === b[pre]) pre++;
+			let suf = 0;
+			while (suf < a.length - pre && suf < b.length - pre && a[a.length - 1 - suf] === b[b.length - 1 - suf]) suf++;
+			const A = a.slice(pre, a.length - suf), B = b.slice(pre, b.length - suf);
+			const N = A.length, M = B.length, MAX = N + M, off = MAX + 1;
+			const ops = [];
+			for (let i = 0; i < pre; i++) ops.push({ t: '=', a: i, b: i });
+			const mid = [];
+			if (N === 0) { for (let j = 0; j < M; j++) mid.push({ t: '+', b: j }); }
+			else if (M === 0) { for (let i = 0; i < N; i++) mid.push({ t: '-', a: i }); }
+			else {
+				const LIMIT = 3000;
+				let v = new Int32Array(2 * MAX + 3);
+				const trace = [];
+				let found = false;
+				for (let d = 0; d <= Math.min(MAX, LIMIT) && !found; d++) {
+					trace.push(v.slice());
+					for (let k = -d; k <= d; k += 2) {
+						let x = (k === -d || (k !== d && v[off + k - 1] < v[off + k + 1])) ? v[off + k + 1] : v[off + k - 1] + 1;
+						let y = x - k;
+						while (x < N && y < M && A[x] === B[y]) { x++; y++; }
+						v[off + k] = x;
+						if (x >= N && y >= M) { found = true; break; }
+					}
+				}
+				if (!found) return null;
+				let x = N, y = M;
+				for (let d = trace.length - 1; d >= 0; d--) {
+					const vv = trace[d], k = x - y;
+					const prevK = (k === -d || (k !== d && vv[off + k - 1] < vv[off + k + 1])) ? k + 1 : k - 1;
+					const px = vv[off + prevK], py = px - prevK;
+					while (x > px && y > py) { mid.push({ t: '=', a: x - 1, b: y - 1 }); x--; y--; }
+					if (d > 0) { if (x === px) mid.push({ t: '+', b: y - 1 }); else mid.push({ t: '-', a: x - 1 }); }
+					x = px; y = py;
+				}
+				mid.reverse();
+			}
+			mid.forEach(o => ops.push({ t: o.t, a: o.a !== undefined ? o.a + pre : undefined, b: o.b !== undefined ? o.b + pre : undefined }));
+			for (let i = 0; i < suf; i++) ops.push({ t: '=', a: a.length - suf + i, b: b.length - suf + i });
+			return { ops, a, b };
+		}
+
+		function showDiff(oldSrc, newSrc, labelOld, labelNew) {
+			const isGen = cur.type === 'Blockly' || cur.type === 'Rules';
+			const res = diffLines(codePart(oldSrc), codePart(newSrc));
+			const box = document.getElementById('codeContainer');
+			box.className = 'code-display';
+			document.querySelectorAll('#viewSwitcher button').forEach(b => b.classList.remove('active'));
+			cur.activeView = 'diff';
+			document.getElementById('dlBtn').textContent = 'DL .diff';
+			if (!res) { cur.diff = ''; box.innerHTML = '<div class="diff-info">' + t('diffTooBig') + '</div>'; return; }
+			const { ops, a, b } = res;
+			const add = ops.filter(o => o.t === '+').length, del = ops.filter(o => o.t === '-').length;
+			let head = '<div class="diff-head">' + escapeHTML(labelOld) + ' ⇄ ' + escapeHTML(labelNew) + ': ' +
+				'<span class="diff-add">+' + add + '</span> / <span class="diff-del">−' + del + '</span>' +
+				(isGen ? '<small>' + t('diffGenNote') + '</small>' : '') + '</div>';
+			if (!add && !del) {
+				cur.diff = '';
+				box.innerHTML = head + '<div class="diff-info">' + t('diffIdentical') + '</div>';
+				return;
+			}
+			const CTX = 3, show = new Array(ops.length).fill(false);
+			ops.forEach((o, i) => { if (o.t !== '=') for (let j = Math.max(0, i - CTX); j <= Math.min(ops.length - 1, i + CTX); j++) show[j] = true; });
+			const html = [head], txt = ['--- ' + labelOld, '+++ ' + labelNew];
+			let hidden = 0;
+			const flush = () => { if (hidden) { html.push('<span class="diff-gap">' + t('diffUnchanged').replace('{n}', hidden) + '</span>'); txt.push('@@ ' + hidden + ' @@'); hidden = 0; } };
+			ops.forEach((o, i) => {
+				if (!show[i]) { hidden++; return; }
+				flush();
+				const line = o.t === '+' ? b[o.b] : a[o.a];
+				const lnA = o.t === '+' ? '' : o.a + 1, lnB = o.t === '-' ? '' : o.b + 1;
+				const cls = o.t === '+' ? ' add' : o.t === '-' ? ' del' : '';
+				const mk = o.t === '=' ? ' ' : (o.t === '+' ? '+' : '−');
+				html.push('<span class="diff-line' + cls + '"><span class="ln">' + lnA + '</span><span class="ln">' + lnB + '</span><span class="mk">' + mk + '</span>' + (hlJS(line) || ' ') + '</span>');
+				txt.push((o.t === '=' ? ' ' : o.t) + line);
+			});
+			flush();
+			cur.diff = txt.join('\n');
+			box.innerHTML = html.join('');
+			box.scrollTop = 0;
+		}
+
+		function compareWithCurrent() {
+			if (cur.index < 0) return;
+			const s = scriptsData[cur.index];
+			const btn = document.getElementById('compareBtn');
+			btn.disabled = true;
+			sendTo('getCurrentScript', { path: s.path }, function(r) {
+				btn.disabled = false;
+				if (r && r.error) { setStatus(t('errorPrefix') + r.error, 'error'); return; }
+				if (!r || !r.exists) {
+					const box = document.getElementById('codeContainer');
+					document.querySelectorAll('#viewSwitcher button').forEach(b => b.classList.remove('active'));
+					cur.activeView = 'diff'; cur.diff = '';
+					box.innerHTML = '<div class="diff-info">' + t('diffNotExists') + '</div>';
+					return;
+				}
+				showDiff(s.source, r.source, t('diffLabelBackup'), t('diffLabelCurrent'));
+			});
+		}
+
+		// === History across local backups ===
+		function fmtDate(ms) {
+			try { return new Date(ms).toLocaleString(LANG === 'zh-cn' ? 'zh-CN' : LANG, { dateStyle: 'medium', timeStyle: 'short' }); }
+			catch { return new Date(ms).toLocaleString(); }
+		}
+
+		function closeHistory(e) {
+			if (e && e.target !== document.getElementById('historyOverlay')) return;
+			document.getElementById('historyOverlay').classList.remove('open');
+		}
+
+		let histGroups = [];
+		let histPath = '';
+
+		function openHistory() {
+			if (cur.index < 0) return;
+			const s = scriptsData[cur.index];
+			histPath = s.path;
+			document.getElementById('histTitle').textContent = t('histTitle').replace('{name}', s.name);
+			document.getElementById('histInfo').textContent = t('histSearching');
+			document.getElementById('histList').innerHTML = '<div class="spinner" style="margin:20px auto;"></div>';
+			document.getElementById('historyOverlay').classList.add('open');
+			sendTo('scriptHistory', { path: s.path }, function(r) {
+				if (!r || r.error) {
+					document.getElementById('histInfo').textContent = t('errorPrefix') + ((r && r.error) || '?');
+					document.getElementById('histList').innerHTML = '';
+					return;
+				}
+				renderHistory(r);
+			}, 600000);
+		}
+
+		function renderHistory(r) {
+			histGroups = [];
+			r.entries.forEach(e => {
+				const g = histGroups[histGroups.length - 1];
+				if (g && g.hash === e.hash) { g.files.push(e); }
+				else histGroups.push({ hash: e.hash, files: [e] });
+			});
+			const versions = histGroups.filter(g => g.hash);
+			const distinct = [...new Set(versions.map(g => g.hash))];
+			document.getElementById('histInfo').textContent = t('histInfo').replace('{n}', r.total).replace('{v}', distinct.length);
+			if (!versions.length) { document.getElementById('histList').innerHTML = '<p>' + t('histNone') + '</p>'; return; }
+			const html = histGroups.map((g, gi) => {
+				const newest = g.files[0], oldest = g.files[g.files.length - 1];
+				const range = g.files.length > 1 ? fmtDate(oldest.mtime) + ' – ' + fmtDate(newest.mtime) : fmtDate(newest.mtime);
+				const count = t('histBackups').replace('{n}', g.files.length);
+				if (!g.hash) {
+					return '<div class="hist-row missing"><div class="hist-main"><strong>' + range + '</strong><span class="hist-badge gone">' + t('histMissing') + '</span><div class="hist-sub">' + count + '</div></div></div>';
+				}
+				const isCurrent = g.hash === r.currentHash;
+				const hasOlder = histGroups.slice(gi + 1).some(x => x.hash);
+				return '<div class="hist-row"><div class="hist-main"><strong>' + range + '</strong>' +
+					(isCurrent ? '<span class="hist-badge">' + t('histCurrent') + '</span>' : '') +
+					'<div class="hist-sub">' + count + ' · ' + escapeHTML(newest.file) + '</div></div>' +
+					'<button class="btn btn-outline" onclick="histOpen(' + gi + ')">' + t('histOpen') + '</button>' +
+					(isCurrent ? '' : '<button class="btn btn-outline" onclick="histDiffCurrent(' + gi + ')">' + t('histDiffCurrent') + '</button>') +
+					(hasOlder ? '<button class="btn btn-outline" onclick="histDiffPrev(' + gi + ')">' + t('histDiffPrev') + '</button>' : '') +
+					'</div>';
+			}).join('');
+			document.getElementById('histList').innerHTML = html;
+		}
+
+		function fetchBackupScript(file) {
+			return new Promise((resolve, reject) => {
+				sendTo('getScriptFromBackup', { filename: file, path: histPath }, function(r) {
+					if (r && r.script) resolve(r.script); else reject(new Error((r && r.error) || '?'));
+				}, 300000);
+			});
+		}
+
+		function histOpen(gi) {
+			const file = histGroups[gi].files[0].file;
+			closeHistory();
+			showLoaderSpinner(t('loaderLoadingFile').replace('{f}', file));
+			sendTo('parseLocalFile', { filename: file }, function(result) {
+				hideLoader();
+				if (!result || result.error || !result.scripts) { setStatus(t('errorPrefix') + ((result && result.error) || '?'), 'error'); return; }
+				loadScripts(result.scripts);
+				setStatus(t('scriptsLoaded').replace('{n}', result.scripts.length).replace('{f}', file), 'success');
+				const idx = scriptsData.findIndex(x => x.path === histPath);
+				if (idx >= 0) {
+					const parts = histPath.split('.');
+					for (let i = 1; i < parts.length; i++) openFolders.add(parts.slice(0, i).join('.'));
+					renderList();
+					selectScript(idx);
+				}
+			}, 300000);
+		}
+
+		async function histDiffCurrent(gi) {
+			const g = histGroups[gi];
+			try {
+				const s = await fetchBackupScript(g.files[0].file);
+				const curScript = await new Promise(res => sendTo('getCurrentScript', { path: histPath }, res));
+				closeHistory();
+				if (!curScript || !curScript.exists) { document.getElementById('codeContainer').innerHTML = '<div class="diff-info">' + t('diffNotExists') + '</div>'; return; }
+				showDiff(s.source, curScript.source, fmtDate(g.files[0].mtime), t('diffLabelCurrent'));
+			} catch (e) { setStatus(t('errorPrefix') + e.message, 'error'); }
+		}
+
+		async function histDiffPrev(gi) {
+			const g = histGroups[gi];
+			const older = histGroups.slice(gi + 1).find(x => x.hash);
+			if (!older) return;
+			try {
+				const [n, o] = await Promise.all([fetchBackupScript(g.files[0].file), fetchBackupScript(older.files[0].file)]);
+				closeHistory();
+				showDiff(o.source, n.source, fmtDate(older.files[0].mtime), fmtDate(g.files[0].mtime));
+			} catch (e) { setStatus(t('errorPrefix') + e.message, 'error'); }
 		}
 	</script>
 </body>

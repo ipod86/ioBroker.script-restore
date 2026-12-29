@@ -16,6 +16,7 @@ import { Writable } from "node:stream";
 import * as https from "node:https";
 import * as http from "node:http";
 import SftpClient from "ssh2-sftp-client";
+import { createHash } from "node:crypto";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const SMB2 = require("@marsaud/smb2");
@@ -29,6 +30,22 @@ interface ScriptEntry {
 	path: string;
 	type: string;
 	source: string;
+	/** javascript instance the script ran on in the backup, e.g. "javascript.1" */
+	engine?: string;
+	desc?: string;
+	debug?: boolean;
+	verbose?: boolean;
+}
+
+interface HistoryCacheEntry {
+	mtimeMs: number;
+	size: number;
+	/** script path -> sha1 of its source */
+	hashes: Map<string, string>;
+}
+
+function hashSource(src: string): string {
+	return createHash("sha1").update(src, "utf8").digest("hex");
 }
 
 class ScriptRestore extends utils.Adapter {
@@ -46,8 +63,14 @@ class ScriptRestore extends utils.Adapter {
 		this.log.info(`Script Restore ready. Backup path: ${this.config.backupPath || "/opt/iobroker/backups"}`);
 	}
 
+	private historyCache = new Map<string, HistoryCacheEntry>();
+
 	private onUnload(callback: () => void): void {
-		callback();
+		try {
+			this.historyCache.clear();
+		} finally {
+			callback();
+		}
 	}
 
 	private async onMessage(obj: ioBroker.Message): Promise<void> {
@@ -144,6 +167,18 @@ class ScriptRestore extends utils.Adapter {
 				case "enableScript":
 					await this.handleEnableScript(obj);
 					break;
+				case "getJsInstances":
+					this.sendTo(obj.from, obj.command, { instances: await this.getJsInstances() }, obj.callback);
+					break;
+				case "getCurrentScript":
+					await this.handleGetCurrentScript(obj);
+					break;
+				case "scriptHistory":
+					await this.handleScriptHistory(obj);
+					break;
+				case "getScriptFromBackup":
+					await this.handleGetScriptFromBackup(obj);
+					break;
 				default:
 					this.sendTo(obj.from, obj.command, { error: "Unknown command" }, obj.callback);
 			}
@@ -162,19 +197,7 @@ class ScriptRestore extends utils.Adapter {
 		}
 		const backupPath = this.config.backupPath || "/opt/iobroker/backups";
 		try {
-			const entries = await fs.readdir(backupPath, { withFileTypes: true, encoding: "utf8" });
-			const files = entries
-				.filter(e => {
-					const n = String(e.name);
-					return (
-						e.isFile() &&
-						(n.startsWith("iobroker") || n.startsWith("javascript")) &&
-						(n.endsWith(".tar.gz") || n.endsWith(".tar") || n.endsWith(".json") || n.endsWith(".jsonl"))
-					);
-				})
-				.map(e => String(e.name))
-				.sort()
-				.reverse();
+			const files = await this.listLocalBackups(backupPath);
 			this.sendTo(obj.from, obj.command, { files, path: backupPath }, obj.callback);
 		} catch (e) {
 			this.sendTo(
@@ -184,6 +207,22 @@ class ScriptRestore extends utils.Adapter {
 				obj.callback,
 			);
 		}
+	}
+
+	private async listLocalBackups(backupPath: string): Promise<string[]> {
+		const entries = await fs.readdir(backupPath, { withFileTypes: true, encoding: "utf8" });
+		return entries
+			.filter(e => {
+				const n = String(e.name);
+				return (
+					e.isFile() &&
+					(n.startsWith("iobroker") || n.startsWith("javascript") || n.includes("_backupiobroker")) &&
+					(n.endsWith(".tar.gz") || n.endsWith(".tar") || n.endsWith(".json") || n.endsWith(".jsonl"))
+				);
+			})
+			.map(e => String(e.name))
+			.sort()
+			.reverse();
 	}
 
 	private async handleParseLocalFile(obj: ioBroker.Message): Promise<void> {
@@ -298,7 +337,7 @@ class ScriptRestore extends utils.Adapter {
 					const n = item.name;
 					return (
 						item.type === ftp.FileType.File &&
-						(n.startsWith("iobroker") || n.startsWith("javascript")) &&
+						(n.startsWith("iobroker") || n.startsWith("javascript") || n.includes("_backupiobroker")) &&
 						(n.endsWith(".tar.gz") || n.endsWith(".tar") || n.endsWith(".json") || n.endsWith(".jsonl"))
 					);
 				})
@@ -389,7 +428,7 @@ class ScriptRestore extends utils.Adapter {
 			const files = entries
 				.filter(n => {
 					return (
-						(n.startsWith("iobroker") || n.startsWith("javascript")) &&
+						(n.startsWith("iobroker") || n.startsWith("javascript") || n.includes("_backupiobroker")) &&
 						(n.endsWith(".tar.gz") || n.endsWith(".tar") || n.endsWith(".json") || n.endsWith(".jsonl"))
 					);
 				})
@@ -563,11 +602,16 @@ class ScriptRestore extends utils.Adapter {
 
 		const scriptPath = key.startsWith("script.js.") ? key.slice(10) : key;
 
+		const engine = typeof c.engine === "string" ? c.engine.replace(/^system\.adapter\./, "") : undefined;
 		scripts.push({
 			name,
 			path: scriptPath,
 			type: stype,
 			source: typeof c.source === "string" ? c.source : "",
+			engine: engine && /^javascript\.\d+$/.test(engine) ? engine : undefined,
+			desc: typeof c.desc === "string" ? c.desc : undefined,
+			debug: typeof c.debug === "boolean" ? c.debug : undefined,
+			verbose: typeof c.verbose === "boolean" ? c.verbose : undefined,
 		});
 	}
 
@@ -637,7 +681,7 @@ class ScriptRestore extends utils.Adapter {
 				const n = String(e.name);
 				return (
 					e.isFile() &&
-					(n.startsWith("iobroker") || n.startsWith("javascript")) &&
+					(n.startsWith("iobroker") || n.startsWith("javascript") || n.includes("_backupiobroker")) &&
 					(n.endsWith(".tar.gz") || n.endsWith(".tar") || n.endsWith(".json") || n.endsWith(".jsonl"))
 				);
 			});
@@ -758,7 +802,7 @@ class ScriptRestore extends utils.Adapter {
 					const n = i.name;
 					return (
 						i.type === "-" &&
-						(n.startsWith("iobroker") || n.startsWith("javascript")) &&
+						(n.startsWith("iobroker") || n.startsWith("javascript") || n.includes("_backupiobroker")) &&
 						(n.endsWith(".tar.gz") || n.endsWith(".tar") || n.endsWith(".json") || n.endsWith(".jsonl"))
 					);
 				})
@@ -842,7 +886,7 @@ class ScriptRestore extends utils.Adapter {
 					const n = i.basename;
 					return (
 						i.type === "file" &&
-						(n.startsWith("iobroker") || n.startsWith("javascript")) &&
+						(n.startsWith("iobroker") || n.startsWith("javascript") || n.includes("_backupiobroker")) &&
 						(n.endsWith(".tar.gz") || n.endsWith(".tar") || n.endsWith(".json") || n.endsWith(".jsonl"))
 					);
 				})
@@ -889,6 +933,10 @@ class ScriptRestore extends utils.Adapter {
 			source: string;
 			suffix: string;
 			overwrite?: boolean;
+			engine?: string;
+			desc?: string;
+			debug?: boolean;
+			verbose?: boolean;
 		};
 		const suffix = msg.suffix ?? "";
 
@@ -915,9 +963,11 @@ class ScriptRestore extends utils.Adapter {
 			TypeScript: "TypeScript/ts",
 			Blockly: "Blockly",
 			Rules: "Rules",
-			JS: "JavaScript/js",
+			JS: "Javascript/js",
 		};
-		const engineType = engineTypeMap[msg.type] || "JavaScript/js";
+		const engineType = engineTypeMap[msg.type] || "Javascript/js";
+		const instances = await this.getJsInstances();
+		const engine = msg.engine && instances.includes(msg.engine) ? msg.engine : instances[0] || "javascript.0";
 
 		try {
 			await this.ensureScriptFolders(newId);
@@ -926,16 +976,17 @@ class ScriptRestore extends utils.Adapter {
 				common: {
 					name: newName,
 					engineType,
-					engine: "system.adapter.javascript.0",
+					engine: `system.adapter.${engine}`,
 					source: msg.source || "",
 					enabled: false,
-					debug: false,
-					verbose: false,
+					debug: !!msg.debug,
+					verbose: !!msg.verbose,
+					...(msg.desc ? { desc: msg.desc } : {}),
 				} as unknown as ioBroker.ScriptCommon,
 				native: {},
 			});
-			this.log.info(`Script restored: ${newId}`);
-			this.sendTo(obj.from, obj.command, { success: true, id: newId }, obj.callback);
+			this.log.info(`Script restored: ${newId} (${engine})`);
+			this.sendTo(obj.from, obj.command, { success: true, id: newId, engine }, obj.callback);
 		} catch (e) {
 			this.sendTo(obj.from, obj.command, { error: (e as Error).message }, obj.callback);
 		}
@@ -950,6 +1001,140 @@ class ScriptRestore extends utils.Adapter {
 		} catch (e) {
 			this.sendTo(obj.from, obj.command, { error: (e as Error).message }, obj.callback);
 		}
+	}
+
+	// ─── Compare / history ───────────────────────────────────────────────────
+
+	private async getJsInstances(): Promise<string[]> {
+		try {
+			const res = await this.getObjectViewAsync("system", "instance", {
+				startkey: "system.adapter.javascript.",
+				endkey: "system.adapter.javascript.\u9999",
+			});
+			return res.rows
+				.map(r => r.id.replace(/^system\.adapter\./, ""))
+				.filter(id => /^javascript\.\d+$/.test(id))
+				.sort((a, b) => Number(a.split(".")[1]) - Number(b.split(".")[1]));
+		} catch {
+			return [];
+		}
+	}
+
+	/**
+	 * Reads the script that currently exists in ioBroker under the path from the backup.
+	 *
+	 * @param scriptPath path of the script below script.js
+	 */
+	private async readCurrentScript(scriptPath: string): Promise<{ id: string; source: string } | null> {
+		const candidates = [`script.js.${scriptPath}`];
+		const sanitized = `script.js.${scriptPath
+			.split(".")
+			.map(p => sanitizeId(p))
+			.join(".")}`;
+		if (!candidates.includes(sanitized)) {
+			candidates.push(sanitized);
+		}
+		for (const id of candidates) {
+			try {
+				const o = await this.getForeignObjectAsync(id);
+				if (o && o.type === "script") {
+					const src = (o.common as unknown as Record<string, unknown>).source;
+					return { id, source: typeof src === "string" ? src : "" };
+				}
+			} catch {
+				// try next candidate
+			}
+		}
+		return null;
+	}
+
+	private async handleGetCurrentScript(obj: ioBroker.Message): Promise<void> {
+		const msg = obj.message as { path: string };
+		const current = await this.readCurrentScript(String(msg.path || ""));
+		if (!current) {
+			this.sendTo(obj.from, obj.command, { exists: false }, obj.callback);
+			return;
+		}
+		this.sendTo(obj.from, obj.command, { exists: true, id: current.id, source: current.source }, obj.callback);
+	}
+
+	/**
+	 * Parses one backup file from the local backup directory.
+	 *
+	 * @param filepath absolute path of the backup file
+	 */
+	private async parseLocalBackup(filepath: string): Promise<ScriptEntry[]> {
+		const buf = await fs.readFile(filepath);
+		return this.parseBuffer(buf, path.basename(filepath));
+	}
+
+	private async handleScriptHistory(obj: ioBroker.Message): Promise<void> {
+		if (this.config.localEnabled === false) {
+			this.sendTo(obj.from, obj.command, { error: "Local source not enabled" }, obj.callback);
+			return;
+		}
+		const scriptPath = String((obj.message as { path: string }).path || "");
+		const backupPath = this.config.backupPath || "/opt/iobroker/backups";
+		let files: string[];
+		try {
+			files = await this.listLocalBackups(backupPath);
+		} catch (e) {
+			this.sendTo(obj.from, obj.command, { error: (e as Error).message }, obj.callback);
+			return;
+		}
+
+		const entries: { file: string; mtime: number; hash: string | null }[] = [];
+		const seen = new Set<string>();
+		for (const file of files) {
+			const filepath = path.join(backupPath, file);
+			seen.add(file);
+			try {
+				const st = await fs.stat(filepath);
+				let cached = this.historyCache.get(file);
+				if (!cached || cached.mtimeMs !== st.mtimeMs || cached.size !== st.size) {
+					const scripts = await this.parseLocalBackup(filepath);
+					cached = {
+						mtimeMs: st.mtimeMs,
+						size: st.size,
+						hashes: new Map(scripts.map(s => [s.path, hashSource(s.source)])),
+					};
+					this.historyCache.set(file, cached);
+				}
+				entries.push({ file, mtime: st.mtimeMs, hash: cached.hashes.get(scriptPath) ?? null });
+			} catch (e) {
+				this.log.debug(`History: cannot read ${file}: ${(e as Error).message}`);
+			}
+		}
+		// forget backups that were deleted meanwhile
+		for (const k of [...this.historyCache.keys()]) {
+			if (!seen.has(k)) {
+				this.historyCache.delete(k);
+			}
+		}
+
+		const current = await this.readCurrentScript(scriptPath);
+		this.sendTo(
+			obj.from,
+			obj.command,
+			{
+				entries: entries.sort((a, b) => b.mtime - a.mtime),
+				currentHash: current ? hashSource(current.source) : null,
+				total: files.length,
+			},
+			obj.callback,
+		);
+	}
+
+	private async handleGetScriptFromBackup(obj: ioBroker.Message): Promise<void> {
+		if (this.config.localEnabled === false) {
+			this.sendTo(obj.from, obj.command, { error: "Local source not enabled" }, obj.callback);
+			return;
+		}
+		const msg = obj.message as { filename: string; path: string };
+		const backupPath = this.config.backupPath || "/opt/iobroker/backups";
+		const scripts = await this.parseLocalBackup(path.join(backupPath, path.basename(String(msg.filename))));
+		const script = scripts.find(s => s.path === msg.path);
+		this.sendTo(obj.from, obj.command, script ? { script } : { error: "Script not found in backup" }, obj.callback);
 	}
 
 	private async ensureScriptFolders(scriptId: string): Promise<void> {

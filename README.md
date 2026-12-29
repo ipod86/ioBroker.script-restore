@@ -35,6 +35,10 @@ The archive is parsed entirely in the browser — no files are written to disk d
 - **Import ZIP archives** from the script-restore export or from the JS adapter's own backup (`2026-07-17-scripts.zip`)
 - Fully browser-based parsing — no server roundtrip for uploads
 - **Restore scripts directly into ioBroker** with a configurable suffix (default: `_rcvr`) — existing scripts are never overwritten
+- **Compare with the current script**: shows the differences between the backup and the script that exists in ioBroker today (for Blockly and Rules the generated JavaScript is compared)
+- **History of a script**: searches all local backups for the selected script, groups identical versions and shows when it changed; each version can be opened or compared with the previous version or the current script
+- **Restore several scripts at once**: select scripts with ☐ and click **Load selection** — existing scripts are skipped unless you allow overwriting
+- Restored scripts keep their javascript instance, description and debug settings from the backup (the instance can also be chosen in the dialog)
 
 ## Configuration
 
@@ -75,6 +79,17 @@ The archive is parsed entirely in the browser — no files are written to disk d
 | `.zip` (JS adapter backup) | JS adapter internal backup (`YYYY-MM-DD-scripts.zip`, contains `.json` files with script metadata) |
 
 ## Changelog
+<!--
+	Placeholder for the next version (at the beginning of the line):
+	### **WORK IN PROGRESS**
+-->
+### **WORK IN PROGRESS**
+* (ipod86) feat: compare a script from the backup with the current script in ioBroker
+* (ipod86) feat: history of a script across all local backups
+* (ipod86) feat: restore several selected scripts at once
+* (ipod86) fix: restored scripts keep their javascript instance, description and debug settings
+* (ipod86) fix: list backups with the new file name scheme of js-controller (`YYYY_MM_DD-..._backupiobroker.tar.gz`)
+
 ### 0.1.13 (2026-07-22)
 * (winnyschuster) fix: correct folder indentation in script tree for deeply nested folders
 * (ipod86) chore: update dev dependencies (@types/tar, @iobroker/testing, @types/node)
