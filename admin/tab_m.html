@@ -168,6 +168,7 @@
 		.badge-JS { background: #f4d436; color: #212529; }
 		.badge-TypeScript { background: #3375c2; color: white; }
 		.badge-Rules { background: #05194a; color: white; }
+		.badge-FBD { background: #8a4fb4; color: white; }
 
 		/* Resizer */
 		.resizer {
@@ -560,6 +561,7 @@
 				<button class="btn-type" onclick="setTypeFilter(this, 'TypeScript')"><span class="type-badge badge-TypeScript">TS</span></button>
 				<button class="btn-type" onclick="setTypeFilter(this, 'Blockly')"><span class="type-badge badge-Blockly">Blockly</span></button>
 				<button class="btn-type" onclick="setTypeFilter(this, 'Rules')"><span class="type-badge badge-Rules">Rules</span></button>
+				<button class="btn-type" onclick="setTypeFilter(this, 'FBD')"><span class="type-badge badge-FBD">FBD</span></button>
 			</div>
 			<div id="list" class="script-list"></div>
 		</div>
@@ -597,6 +599,7 @@
 		// === i18n ===
 		const TRANSLATIONS = {
 			de: {
+				diffGraphOnly: "Der erzeugte Code ist gleich, aber die Grafik unterscheidet sich (z. B. Position oder Kommentar). Verglichen wird die Grafik.",
 				histLocalOnly: "Backups auf FTP, SMB, SFTP, WebDAV oder per URL werden nicht durchsucht.",
 				compareBtn: "⇄ Vergleichen",
 				historyBtn: "🕘 Verlauf",
@@ -608,7 +611,7 @@
 				modalLabelInstance: "Instanz",
 				modalInstanceAsBackup: "Wie im Backup",
 				diffTooBig: "Zu viele Unterschiede für die Anzeige.",
-				diffGenNote: "Bei Blockly und Rules wird der erzeugte JavaScript-Code verglichen.",
+				diffGenNote: "Bei Blockly, Rules und FBD wird der erzeugte JavaScript-Code verglichen.",
 				diffIdentical: "✓ Identisch, keine Unterschiede.",
 				diffUnchanged: "… {n} unveränderte Zeilen …",
 				diffNotExists: "Dieses Skript gibt es in ioBroker nicht (mehr).",
@@ -685,6 +688,7 @@
 				loaderLoadingUrl:              'Lade URL...',
 			},
 			en: {
+				diffGraphOnly: "The generated code is the same, but the diagram differs (e.g. position or comment). The diagram is compared.",
 				histLocalOnly: "Backups on FTP, SMB, SFTP, WebDAV or via URL are not searched.",
 				compareBtn: "⇄ Compare",
 				historyBtn: "🕘 History",
@@ -696,7 +700,7 @@
 				modalLabelInstance: "Instance",
 				modalInstanceAsBackup: "As in backup",
 				diffTooBig: "Too many differences to display.",
-				diffGenNote: "For Blockly and Rules the generated JavaScript code is compared.",
+				diffGenNote: "For Blockly, Rules and FBD the generated JavaScript code is compared.",
 				diffIdentical: "✓ Identical, no differences.",
 				diffUnchanged: "… {n} unchanged lines …",
 				diffNotExists: "This script does not exist in ioBroker (anymore).",
@@ -773,6 +777,7 @@
 				loaderLoadingUrl:              'Loading URL...',
 			},
 			fr: {
+				diffGraphOnly: "Le code généré est identique, mais le diagramme diffère (p. ex. position ou commentaire). Le diagramme est comparé.",
 				histLocalOnly: "Les sauvegardes sur FTP, SMB, SFTP, WebDAV ou par URL ne sont pas parcourues.",
 				compareBtn: "⇄ Comparer",
 				historyBtn: "🕘 Historique",
@@ -784,7 +789,7 @@
 				modalLabelInstance: "Instance",
 				modalInstanceAsBackup: "Comme dans la sauvegarde",
 				diffTooBig: "Trop de différences à afficher.",
-				diffGenNote: "Pour Blockly et Rules, le code JavaScript généré est comparé.",
+				diffGenNote: "Pour Blockly, Rules et FBD, le code JavaScript généré est comparé.",
 				diffIdentical: "✓ Identique, aucune différence.",
 				diffUnchanged: "… {n} lignes inchangées …",
 				diffNotExists: "Ce script n'existe pas (plus) dans ioBroker.",
@@ -861,6 +866,7 @@
 				loaderLoadingUrl:              'Chargement de l\'URL...',
 			},
 			es: {
+				diffGraphOnly: "El código generado es igual, pero el diagrama difiere (p. ej. posición o comentario). Se compara el diagrama.",
 				histLocalOnly: "No se buscan las copias en FTP, SMB, SFTP, WebDAV o por URL.",
 				compareBtn: "⇄ Comparar",
 				historyBtn: "🕘 Historial",
@@ -872,7 +878,7 @@
 				modalLabelInstance: "Instancia",
 				modalInstanceAsBackup: "Como en la copia",
 				diffTooBig: "Demasiadas diferencias para mostrar.",
-				diffGenNote: "En Blockly y Rules se compara el código JavaScript generado.",
+				diffGenNote: "En Blockly, Rules y FBD se compara el código JavaScript generado.",
 				diffIdentical: "✓ Idéntico, sin diferencias.",
 				diffUnchanged: "… {n} líneas sin cambios …",
 				diffNotExists: "Este script no existe (ya) en ioBroker.",
@@ -949,6 +955,7 @@
 				loaderLoadingUrl:              'Cargando URL...',
 			},
 			it: {
+				diffGraphOnly: "Il codice generato è uguale, ma il diagramma è diverso (ad es. posizione o commento). Viene confrontato il diagramma.",
 				histLocalOnly: "I backup su FTP, SMB, SFTP, WebDAV o tramite URL non vengono esaminati.",
 				compareBtn: "⇄ Confronta",
 				historyBtn: "🕘 Cronologia",
@@ -960,7 +967,7 @@
 				modalLabelInstance: "Istanza",
 				modalInstanceAsBackup: "Come nel backup",
 				diffTooBig: "Troppe differenze da visualizzare.",
-				diffGenNote: "Per Blockly e Rules viene confrontato il codice JavaScript generato.",
+				diffGenNote: "Per Blockly, Rules e FBD viene confrontato il codice JavaScript generato.",
 				diffIdentical: "✓ Identico, nessuna differenza.",
 				diffUnchanged: "… {n} righe invariate …",
 				diffNotExists: "Questo script non esiste (più) in ioBroker.",
@@ -1037,6 +1044,7 @@
 				loaderLoadingUrl:              'Caricamento URL...',
 			},
 			nl: {
+				diffGraphOnly: "De gegenereerde code is gelijk, maar het diagram verschilt (bijv. positie of opmerking). Het diagram wordt vergeleken.",
 				histLocalOnly: "Back-ups op FTP, SMB, SFTP, WebDAV of via URL worden niet doorzocht.",
 				compareBtn: "⇄ Vergelijken",
 				historyBtn: "🕘 Geschiedenis",
@@ -1048,7 +1056,7 @@
 				modalLabelInstance: "Instantie",
 				modalInstanceAsBackup: "Zoals in back-up",
 				diffTooBig: "Te veel verschillen om weer te geven.",
-				diffGenNote: "Bij Blockly en Rules wordt de gegenereerde JavaScript-code vergeleken.",
+				diffGenNote: "Bij Blockly, Rules en FBD wordt de gegenereerde JavaScript-code vergeleken.",
 				diffIdentical: "✓ Identiek, geen verschillen.",
 				diffUnchanged: "… {n} ongewijzigde regels …",
 				diffNotExists: "Dit script bestaat (niet meer) in ioBroker.",
@@ -1125,6 +1133,7 @@
 				loaderLoadingUrl:              'URL laden...',
 			},
 			pl: {
+				diffGraphOnly: "Wygenerowany kod jest taki sam, ale diagram się różni (np. położenie lub komentarz). Porównywany jest diagram.",
 				histLocalOnly: "Kopie na FTP, SMB, SFTP, WebDAV lub z adresu URL nie są przeszukiwane.",
 				compareBtn: "⇄ Porównaj",
 				historyBtn: "🕘 Historia",
@@ -1136,7 +1145,7 @@
 				modalLabelInstance: "Instancja",
 				modalInstanceAsBackup: "Jak w kopii",
 				diffTooBig: "Zbyt wiele różnic do wyświetlenia.",
-				diffGenNote: "Dla Blockly i Rules porównywany jest wygenerowany kod JavaScript.",
+				diffGenNote: "Dla Blockly, Rules i FBD porównywany jest wygenerowany kod JavaScript.",
 				diffIdentical: "✓ Identyczne, brak różnic.",
 				diffUnchanged: "… {n} niezmienionych wierszy …",
 				diffNotExists: "Ten skrypt nie istnieje (już) w ioBroker.",
@@ -1213,6 +1222,7 @@
 				loaderLoadingUrl:              'Ładowanie URL...',
 			},
 			pt: {
+				diffGraphOnly: "O código gerado é igual, mas o diagrama difere (p. ex. posição ou comentário). O diagrama é comparado.",
 				histLocalOnly: "Backups em FTP, SMB, SFTP, WebDAV ou via URL não são pesquisados.",
 				compareBtn: "⇄ Comparar",
 				historyBtn: "🕘 Histórico",
@@ -1224,7 +1234,7 @@
 				modalLabelInstance: "Instância",
 				modalInstanceAsBackup: "Como no backup",
 				diffTooBig: "Diferenças demais para exibir.",
-				diffGenNote: "Para Blockly e Rules é comparado o código JavaScript gerado.",
+				diffGenNote: "Para Blockly, Rules e FBD é comparado o código JavaScript gerado.",
 				diffIdentical: "✓ Idêntico, sem diferenças.",
 				diffUnchanged: "… {n} linhas inalteradas …",
 				diffNotExists: "Este script não existe (mais) no ioBroker.",
@@ -1301,6 +1311,7 @@
 				loaderLoadingUrl:              'A carregar URL...',
 			},
 			ru: {
+				diffGraphOnly: "Сгенерированный код одинаков, но схема отличается (например, положение или комментарий). Сравнивается схема.",
 				histLocalOnly: "Резервные копии на FTP, SMB, SFTP, WebDAV или по URL не просматриваются.",
 				compareBtn: "⇄ Сравнить",
 				historyBtn: "🕘 История",
@@ -1312,7 +1323,7 @@
 				modalLabelInstance: "Экземпляр",
 				modalInstanceAsBackup: "Как в резервной копии",
 				diffTooBig: "Слишком много различий для отображения.",
-				diffGenNote: "Для Blockly и Rules сравнивается сгенерированный код JavaScript.",
+				diffGenNote: "Для Blockly, Rules и FBD сравнивается сгенерированный код JavaScript.",
 				diffIdentical: "✓ Идентично, различий нет.",
 				diffUnchanged: "… {n} неизменённых строк …",
 				diffNotExists: "Этого скрипта (больше) нет в ioBroker.",
@@ -1389,6 +1400,7 @@
 				loaderLoadingUrl:              'Загрузка URL...',
 			},
 			uk: {
+				diffGraphOnly: "Згенерований код однаковий, але схема відрізняється (наприклад, положення або коментар). Порівнюється схема.",
 				histLocalOnly: "Резервні копії на FTP, SMB, SFTP, WebDAV або за URL не переглядаються.",
 				compareBtn: "⇄ Порівняти",
 				historyBtn: "🕘 Історія",
@@ -1400,7 +1412,7 @@
 				modalLabelInstance: "Екземпляр",
 				modalInstanceAsBackup: "Як у резервній копії",
 				diffTooBig: "Забагато відмінностей для відображення.",
-				diffGenNote: "Для Blockly та Rules порівнюється згенерований код JavaScript.",
+				diffGenNote: "Для Blockly, Rules та FBD порівнюється згенерований код JavaScript.",
 				diffIdentical: "✓ Ідентично, відмінностей немає.",
 				diffUnchanged: "… {n} незмінених рядків …",
 				diffNotExists: "Цього скрипта (більше) немає в ioBroker.",
@@ -1477,6 +1489,7 @@
 				loaderLoadingUrl:              'Завантаження URL...',
 			},
 			'zh-cn': {
+				diffGraphOnly: "生成的代码相同，但图形不同（例如位置或注释）。比较的是图形。",
 				histLocalOnly: "不会搜索 FTP、SMB、SFTP、WebDAV 或 URL 上的备份。",
 				compareBtn: "⇄ 比较",
 				historyBtn: "🕘 历史",
@@ -1488,7 +1501,7 @@
 				modalLabelInstance: "实例",
 				modalInstanceAsBackup: "与备份相同",
 				diffTooBig: "差异过多，无法显示。",
-				diffGenNote: "对于 Blockly 和 Rules，比较的是生成的 JavaScript 代码。",
+				diffGenNote: "对于 Blockly、Rules 和 FBD，比较的是生成的 JavaScript 代码。",
 				diffIdentical: "✓ 完全相同，没有差异。",
 				diffUnchanged: "… {n} 行未更改 …",
 				diffNotExists: "此脚本在 ioBroker 中不存在（或已删除）。",
@@ -1816,7 +1829,8 @@
 			if (!c || (c.engineType === undefined && c.source === undefined)) return;
 			const et = (typeof c.engineType === 'string' ? c.engineType : 'JS').toLowerCase();
 			let stype = 'JS';
-			if (et.includes('ts') || et.includes('typescript')) stype = 'TypeScript';
+			if (et === 'fbd') stype = 'FBD';
+			else if (et.includes('ts') || et.includes('typescript')) stype = 'TypeScript';
 			else if (et.includes('blockly')) stype = 'Blockly';
 			else if (et.includes('rules')) stype = 'Rules';
 			let name;
@@ -1924,6 +1938,7 @@
 				else if (lp.endsWith('.js')) ext = '.js';
 				else if (lp.endsWith('.blockly')) ext = '.blockly';
 				else if (lp.endsWith('.rules')) ext = '.rules';
+				else if (lp.endsWith('.fbd')) ext = '.fbd';
 				if (!ext) continue;
 				const source = await zip.file(path).async('string');
 				const ioPath = path.slice(0, path.length - ext.length).replace(/\//g, '.');
@@ -1932,6 +1947,7 @@
 				if (ext === '.ts') type = 'TypeScript';
 				else if (ext === '.blockly') type = 'Blockly';
 				else if (ext === '.rules') type = 'Rules';
+				else if (ext === '.fbd' || /\n\/\/#fbd:\{/.test(source)) type = 'FBD';
 				else if (/\/\/(JTND[A-Za-z0-9+/=%]+)/.test(source)) type = 'Blockly';
 				else if (/\/\/({[^}]*"triggers"[^}]*})/.test(source) || /\/\* const demo =/.test(source)) type = 'Rules';
 				scripts.push({ name, path: ioPath, type, source });
@@ -1953,6 +1969,7 @@
 				if (et.includes('typescript') || et.includes('/ts')) type = 'TypeScript';
 				else if (et.includes('blockly')) type = 'Blockly';
 				else if (et.includes('rules')) type = 'Rules';
+				else if (et === 'fbd') type = 'FBD';
 				let ioPath = (obj._id || '');
 				if (ioPath.startsWith('script.js.')) ioPath = ioPath.slice(10);
 				else ioPath = path.slice(0, -5).replace(/\//g, '.');
@@ -2214,7 +2231,7 @@
 				const zip = new window.JSZip();
 				selectedIndices.forEach(idx => {
 					const s = scriptsData[idx];
-					const ext = s.type === 'TypeScript' ? '.ts' : '.js';
+					const ext = s.type === 'TypeScript' ? '.ts' : s.type === 'FBD' ? '.fbd' : '.js';
 					zip.file(s.path.replace(/\./g, '/') + ext, s.source || '');
 				});
 				const blob = await zip.generateAsync({ type: 'blob' });
@@ -2336,7 +2353,7 @@
 		}
 
 		function createScriptNode(s, idx) {
-			const badgeText = s.type === 'TypeScript' ? 'TS' : (s.type === 'Blockly' ? 'Blockly' : (s.type === 'Rules' ? 'RULES' : 'JS'));
+			const badgeText = s.type === 'TypeScript' ? 'TS' : (s.type === 'Blockly' ? 'Blockly' : (s.type === 'Rules' ? 'RULES' : (s.type === 'FBD' ? 'FBD' : 'JS')));
 			const isSelected = selectedIndices.has(idx);
 			const div = document.createElement('div');
 			div.className = 'script-item' + (cur.index === idx ? ' active' : '') + (isSelected ? ' selected' : '');
@@ -2413,11 +2430,14 @@
 				el.classList.toggle('active', parseInt(el.dataset.index) === idx);
 			});
 			const data = scriptsData[idx];
-			let src = data.source || '', xmlStr = null, ruleStr = null;
+			let src = data.source || '', xmlStr = null, ruleStr = null, fbdStr = null;
 
 			if (data.type === 'Blockly') {
 				const m = src.match(/\/\/(JTND[A-Za-z0-9+/=%]+)/);
 				if (m) { try { xmlStr = formatXml(decodeURIComponent(atob(m[1]))); } catch {} }
+			} else if (data.type === 'FBD') {
+				const m = src.match(/\n\/\/#fbd:(\{.*\})\s*$/);
+				if (m) fbdStr = formatJson(m[1]);
 			} else if (data.type === 'Rules') {
 				const m = src.match(/\/\/({.*"triggers".*})/);
 				if (m) ruleStr = formatJson(m[1]);
@@ -2428,7 +2448,7 @@
 			}
 
 			cur.name = data.name; cur.type = data.type;
-			cur.src = src; cur.xml = xmlStr; cur.rule = ruleStr;
+			cur.src = src; cur.xml = xmlStr; cur.rule = ruleStr; cur.fbd = fbdStr;
 
 			document.getElementById('actionBar').style.display = 'block';
 			document.getElementById('codeContainer').className = 'code-display';
@@ -2438,8 +2458,9 @@
 			vs.innerHTML = '<button onclick="showView(\'src\')" class="btn btn-outline-light" id="btn-src">' + (cur.type === 'TypeScript' ? 'TS' : 'JS') + '</button>';
 			if (cur.xml) vs.innerHTML += '<button onclick="showView(\'xml\')" class="btn btn-outline-primary" id="btn-xml">BLOCKLY</button>';
 			if (cur.rule) vs.innerHTML += '<button onclick="showView(\'rule\')" class="btn btn-outline-success" id="btn-rule">RULES</button>';
+			if (cur.fbd) vs.innerHTML += '<button onclick="showView(\'fbd\')" class="btn btn-outline-primary" id="btn-fbd">FBD</button>';
 
-			showView(cur.xml ? 'xml' : (cur.rule ? 'rule' : 'src'));
+			showView(cur.xml ? 'xml' : (cur.rule ? 'rule' : (cur.fbd ? 'fbd' : 'src')));
 		}
 
 		// ── Syntax highlighter (pure JS, no external deps) ──────────────────
@@ -2551,13 +2572,13 @@
 			const btn = document.getElementById('btn-' + v);
 			if (btn) btn.classList.add('active');
 			const txt = cur[v] || '';
-			const hl = v === 'xml' ? hlXML(txt) : v === 'rule' ? hlJSON(txt) : hlJS(txt);
+			const hl = v === 'xml' ? hlXML(txt) : (v === 'rule' || v === 'fbd') ? hlJSON(txt) : hlJS(txt);
 			document.getElementById('codeContainer').innerHTML =
 				hl.split('\n').map(l => '<span class="code-line">' + (l || ' ') + '</span>').join('');
 			const dlBtn = document.getElementById('dlBtn');
 			if (v === 'diff') dlBtn.textContent = 'DL .diff';
 			else if (v === 'xml') dlBtn.textContent = 'DL .xml';
-			else if (v === 'rule') dlBtn.textContent = 'DL .json';
+			else if (v === 'rule' || v === 'fbd') dlBtn.textContent = 'DL .json';
 			else dlBtn.textContent = cur.type === 'TypeScript' ? 'DL .ts' : 'DL .js';
 		}
 
@@ -2580,7 +2601,7 @@
 
 		function downloadActive() {
 			const txt = cur[cur.activeView] || '';
-			const ext = cur.activeView === 'diff' ? '.diff' : cur.activeView === 'xml' ? '.xml' : (cur.activeView === 'rule' ? '.json' : (cur.type === 'TypeScript' ? '.ts' : '.js'));
+			const ext = cur.activeView === 'diff' ? '.diff' : cur.activeView === 'xml' ? '.xml' : ((cur.activeView === 'rule' || cur.activeView === 'fbd') ? '.json' : (cur.type === 'TypeScript' ? '.ts' : '.js'));
 			const a = document.createElement('a');
 			a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain' }));
 			a.download = (cur.name || 'script') + ext;
@@ -2783,7 +2804,11 @@
 
 		// === Diff (Myers, line based) ===
 		function codePart(src) {
-			return (src || '').replace(/\n?\/\/(JTND[A-Za-z0-9+/=%]+)\s*$/, '').replace(/\n?\/\/\{.*"triggers".*\}\s*$/, '');
+			return (src || '')
+				.replace(/\n?\/\/(JTND[A-Za-z0-9+/=%]+)\s*$/, '')
+				.replace(/\n?\/\/\{.*"triggers".*\}\s*$/, '')
+				.replace(/\n?\/\*\nconst demo = [\s\S]*?\*\/\n?/, '\n')
+				.replace(/\n?\/\/#fbd:\{.*\}\s*$/, '');
 		}
 
 		function diffLines(aText, bText) {
@@ -2831,9 +2856,31 @@
 			return { ops, a, b };
 		}
 
+		// The diagram stored next to the generated code (Blockly XML, Rules JSON, FBD graph), formatted
+		function diagramPart(src, type) {
+			src = src || '';
+			try {
+				if (type === 'Blockly') { const m = src.match(/\/\/(JTND[A-Za-z0-9+/=%]+)/); return m ? formatXml(decodeURIComponent(atob(m[1]))) : ''; }
+				if (type === 'Rules') { const m = src.match(/\/\/(\{.*"triggers".*\})\s*$/); return m ? formatJson(m[1]) : ''; }
+				if (type === 'FBD') { const m = src.match(/\n\/\/#fbd:(\{.*\})\s*$/); return m ? formatJson(m[1]) : ''; }
+			} catch { /* not decodable */ }
+			return '';
+		}
+
 		function showDiff(oldSrc, newSrc, labelOld, labelNew) {
-			const isGen = cur.type === 'Blockly' || cur.type === 'Rules';
-			const res = diffLines(codePart(oldSrc), codePart(newSrc));
+			const isGen = cur.type === 'Blockly' || cur.type === 'Rules' || cur.type === 'FBD';
+			let res = diffLines(codePart(oldSrc), codePart(newSrc));
+			let note = isGen ? t('diffGenNote') : '';
+			let hl = hlJS;
+			// same code, but the diagram differs (e.g. only a block moved or a comment changed): compare the diagram
+			if (isGen && res && !res.ops.some(o => o.t !== '=') && (oldSrc || '') !== (newSrc || '')) {
+				const a = diagramPart(oldSrc, cur.type), b = diagramPart(newSrc, cur.type);
+				if (a !== b) {
+					res = diffLines(a, b);
+					note = t('diffGraphOnly');
+					hl = cur.type === 'Blockly' ? hlXML : hlJSON;
+				}
+			}
 			const box = document.getElementById('codeContainer');
 			box.className = 'code-display';
 			document.querySelectorAll('#viewSwitcher button').forEach(b => b.classList.remove('active'));
@@ -2844,7 +2891,7 @@
 			const add = ops.filter(o => o.t === '+').length, del = ops.filter(o => o.t === '-').length;
 			let head = '<div class="diff-head">' + escapeHTML(labelOld) + ' ⇄ ' + escapeHTML(labelNew) + ': ' +
 				'<span class="diff-add">+' + add + '</span> / <span class="diff-del">−' + del + '</span>' +
-				(isGen ? '<small>' + t('diffGenNote') + '</small>' : '') + '</div>';
+				(note ? '<small>' + note + '</small>' : '') + '</div>';
 			if (!add && !del) {
 				cur.diff = '';
 				box.innerHTML = head + '<div class="diff-info">' + t('diffIdentical') + '</div>';
@@ -2862,7 +2909,7 @@
 				const lnA = o.t === '+' ? '' : o.a + 1, lnB = o.t === '-' ? '' : o.b + 1;
 				const cls = o.t === '+' ? ' add' : o.t === '-' ? ' del' : '';
 				const mk = o.t === '=' ? ' ' : (o.t === '+' ? '+' : '−');
-				html.push('<span class="diff-line' + cls + '"><span class="ln">' + lnA + '</span><span class="ln">' + lnB + '</span><span class="mk">' + mk + '</span>' + (hlJS(line) || ' ') + '</span>');
+				html.push('<span class="diff-line' + cls + '"><span class="ln">' + lnA + '</span><span class="ln">' + lnB + '</span><span class="mk">' + mk + '</span>' + (hl(line) || ' ') + '</span>');
 				txt.push((o.t === '=' ? ' ' : o.t) + line);
 			});
 			flush();

@@ -581,7 +581,9 @@ class ScriptRestore extends utils.Adapter {
 		const rawEngineType = typeof c.engineType === "string" ? c.engineType : "JS";
 		const engineType = rawEngineType.toLowerCase();
 		let stype: string;
-		if (engineType.includes("ts") || engineType.includes("typescript")) {
+		if (engineType === "fbd") {
+			stype = "FBD";
+		} else if (engineType.includes("ts") || engineType.includes("typescript")) {
 			stype = "TypeScript";
 		} else if (engineType.includes("blockly")) {
 			stype = "Blockly";
@@ -963,6 +965,7 @@ class ScriptRestore extends utils.Adapter {
 			TypeScript: "TypeScript/ts",
 			Blockly: "Blockly",
 			Rules: "Rules",
+			FBD: "FBD",
 			JS: "Javascript/js",
 		};
 		const engineType = engineTypeMap[msg.type] || "Javascript/js";
