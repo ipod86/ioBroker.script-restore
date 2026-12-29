@@ -16,7 +16,7 @@ Einzelne Skripte aus ioBroker-Backup-Archiven durchsuchen und wiederherstellen �
 
 ## Beschreibung
 
-Der script-restore Adapter fügt dem ioBroker-Admin-Interface einen Tab hinzu, über den Backup-Archive geöffnet und alle enthaltenen JavaScript-, TypeScript-, Blockly- und Rules-Skripte durchsucht werden können. Der Quellcode jedes Skripts kann einzeln angezeigt, heruntergeladen oder kopiert werden.
+Der script-restore Adapter fügt dem ioBroker-Admin-Interface einen Tab hinzu, über den Backup-Archive geöffnet und alle enthaltenen JavaScript-, TypeScript-, Blockly-, Rules- und FBD-Skripte (Funktionsbausteinsprache) durchsucht werden können. Der Quellcode jedes Skripts kann einzeln angezeigt, heruntergeladen oder kopiert werden.
 
 Das Archiv wird vollständig im Browser geparst — beim Durchsuchen werden keine Dateien auf die Festplatte geschrieben.
 
@@ -27,15 +27,20 @@ Das Archiv wird vollständig im Browser geparst — beim Durchsuchen werden kein
 - Archivdateien direkt vom Computer hochladen
 - Unterstützte Formate: `.tar.gz`, `.tar`, `.json`, `.jsonl`
 - Baumansicht aller Skripte nach Ordner sortiert
-- Skripte nach Typ filtern: JS, TypeScript, Blockly, Rules
+- Skripte nach Typ filtern: JS, TypeScript, Blockly, Rules, FBD
 - Volltextsuche über Skriptnamen, Pfade und Quellcode
-- Quellcode anzeigen (JS/TS/Blockly/Rules)
+- Quellcode anzeigen (JS/TS/Blockly/Rules/FBD), inklusive Blockly-XML, Rules-Definition und FBD-Diagramm
 - Quellcode in die Zwischenablage kopieren oder als Datei herunterladen
 - **Mehrere Skripte auswählen** per ☐-Checkbox und als ZIP-Archiv herunterladen
 - **ZIP-Archive importieren** — aus dem script-restore-Export oder aus dem internen Backup des JS-Adapters (`2026-07-17-scripts.zip`)
 - Vollständig browserbasiertes Parsen — kein Server-Roundtrip bei Uploads
 - Optionale Quellen: Lokal, FTP, SMB, HTTP, SFTP, WebDAV
 - **Skripte direkt in ioBroker laden** mit konfigurierbarem Suffix (Standard: `_rcvr`) — bestehende Skripte werden nie überschrieben
+- **Mit dem aktuellen Skript vergleichen**: zeigt die Unterschiede zwischen dem Backup und dem Skript, das heute in ioBroker liegt (bei Blockly, Rules und FBD wird das erzeugte JavaScript verglichen; hat sich nur das Diagramm geändert, wird das Diagramm verglichen)
+- **Verlauf eines Skripts**: durchsucht alle lokalen Backups nach dem gewählten Skript (Backups auf FTP, SMB, SFTP, WebDAV oder per URL nicht), fasst gleiche Fassungen zusammen und zeigt, wann es sich geändert hat; jede Fassung lässt sich öffnen oder mit der Vorversion bzw. dem aktuellen Skript vergleichen
+- **Mehrere Skripte auf einmal wiederherstellen**: Skripte mit ☐ markieren und **Auswahl laden** klicken — vorhandene Skripte werden übersprungen, außer Überschreiben ist erlaubt
+- Wiederhergestellte Skripte behalten javascript-Instanz, Beschreibung und Debug-Einstellungen aus dem Backup (die Instanz ist im Dialog auch wählbar)
+- Am Handy: Skriptliste und Code als eigene Ansichten
 
 ## Konfiguration
 
@@ -76,6 +81,15 @@ Das Archiv wird vollständig im Browser geparst — beim Durchsuchen werden kein
 | `.zip` (JS-Adapter-Backup) | Internes Backup des JS-Adapters (`JJJJ-MM-TT-scripts.zip`, enthält `.json`-Dateien mit Skript-Metadaten) |
 
 ## Changelog
+
+### 0.2.0 (2026-12-29)
+* (ipod86) verbessert: Darstellung am Handy (Liste und Code als eigene Ansichten) und deutlichere Schaltflächen
+* (ipod86) neu: Skript aus dem Backup mit dem aktuellen Skript in ioBroker vergleichen
+* (ipod86) neu: Verlauf eines Skripts über alle lokalen Backups
+* (ipod86) neu: mehrere ausgewählte Skripte auf einmal wiederherstellen
+* (ipod86) neu: Unterstützung für FBD-Skripte (Funktionsbausteinsprache) des javascript-Adapters
+* (ipod86) behoben: wiederhergestellte Skripte behalten javascript-Instanz, Beschreibung und Debug-Einstellungen
+* (ipod86) behoben: Backups mit dem neuen Dateinamensschema von js-controller werden aufgelistet
 
 ### 0.1.13 (2026-07-22)
 * (winnyschuster) fix: Ordner-Einrückung im Skriptbaum für tief verschachtelte Ordner korrigiert
