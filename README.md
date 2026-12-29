@@ -83,7 +83,7 @@ The archive is parsed entirely in the browser — no files are written to disk d
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.2.0 (2026-12-29)
 * (ipod86) improved: tab layout on phones (list and code as separate views) and clearer buttons
 * (ipod86) feat: compare a script from the backup with the current script in ioBroker
 * (ipod86) feat: history of a script across all local backups
@@ -108,18 +108,6 @@ The archive is parsed entirely in the browser — no files are written to disk d
 * (ipod86) feat: test local backup path button with result feedback
 * (ipod86) feat: suggest backup path button
 * (ipod86) fix: jsonConfig sendTo result format validation
-
-### 0.1.9 (2026-07-17)
-* (ipod86) feat: checkbox multi-select for ZIP export — click ☐ to select, main click still views only
-* (ipod86) feat: import scripts.zip (our adapter export) and JS adapter backup ZIP (2026-07-17-scripts.zip)
-* (ipod86) fix: align script list item columns (checkbox, icon, name) with flex layout
-
-### 0.1.8 (2026-07-15)
-* (ipod86) fix: sanitize object IDs from backup paths to prevent invalid ioBroker state IDs
-* (ipod86) fix: add 30s timeout to HTTP URL download
-* (ipod86) fix: bundle jszip locally in admin tab — no CDN dependency
-* (ipod86) fix: zip export now works in all browsers (script tag loading, DOM-append before click)
-* (ipod86) fix: remove postinstall lifecycle script from package.json (E0093)
 
 Older changelogs are available in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 

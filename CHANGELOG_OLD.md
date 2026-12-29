@@ -40,6 +40,18 @@
 
 ### 0.0.1 (2026-04-06)
 * (ipod86) initial release
+## 0.1.9 (2026-07-17)
+* (ipod86) feat: checkbox multi-select for ZIP export — click ☐ to select, main click still views only
+* (ipod86) feat: import scripts.zip (our adapter export) and JS adapter backup ZIP (2026-07-17-scripts.zip)
+* (ipod86) fix: align script list item columns (checkbox, icon, name) with flex layout
+
+## 0.1.8 (2026-07-15)
+* (ipod86) fix: sanitize object IDs from backup paths to prevent invalid ioBroker state IDs
+* (ipod86) fix: add 30s timeout to HTTP URL download
+* (ipod86) fix: bundle jszip locally in admin tab — no CDN dependency
+* (ipod86) fix: zip export now works in all browsers (script tag loading, DOM-append before click)
+* (ipod86) fix: remove postinstall lifecycle script from package.json (E0093)
+
 ## 0.1.7 (2026-07-01)
 * (ipod86) fix: translate common.news 0.1.5 entries into all 10 languages (E1144)
 * (ipod86) fix: pin @types/node to ^22, fix dependabot cooldown format (W0066, W8917)
