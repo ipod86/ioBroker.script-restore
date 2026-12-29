@@ -36,7 +36,7 @@ The archive is parsed entirely in the browser — no files are written to disk d
 - Fully browser-based parsing — no server roundtrip for uploads
 - **Restore scripts directly into ioBroker** with a configurable suffix (default: `_rcvr`) — existing scripts are never overwritten
 - **Compare with the current script**: shows the differences between the backup and the script that exists in ioBroker today (for Blockly and Rules the generated JavaScript is compared)
-- **History of a script**: searches all local backups for the selected script, groups identical versions and shows when it changed; each version can be opened or compared with the previous version or the current script
+- **History of a script**: searches all local backups for the selected script (backups on FTP, SMB, SFTP, WebDAV or URL are not included), groups identical versions and shows when it changed; each version can be opened or compared with the previous version or the current script
 - **Restore several scripts at once**: select scripts with ☐ and click **Load selection** — existing scripts are skipped unless you allow overwriting
 - Restored scripts keep their javascript instance, description and debug settings from the backup (the instance can also be chosen in the dialog)
 

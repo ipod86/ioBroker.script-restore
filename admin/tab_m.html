@@ -597,6 +597,7 @@
 		// === i18n ===
 		const TRANSLATIONS = {
 			de: {
+				histLocalOnly: "Backups auf FTP, SMB, SFTP, WebDAV oder per URL werden nicht durchsucht.",
 				compareBtn: "⇄ Vergleichen",
 				historyBtn: "🕘 Verlauf",
 				bulkRestoreBtn: "♻ Auswahl laden ({n})",
@@ -614,7 +615,7 @@
 				diffLabelBackup: "Backup",
 				diffLabelCurrent: "Aktuell in ioBroker",
 				histTitle: "Verlauf: {name}",
-				histSearching: "Durchsuche lokale Backups... (kann bei vielen Backups etwas dauern)",
+				histSearching: "Durchsuche die lokalen Backups... (kann bei vielen Backups etwas dauern)",
 				histInfo: "{n} lokale Backups durchsucht, {v} verschiedene Fassungen gefunden.",
 				histNone: "Das Skript ist in keinem lokalen Backup enthalten.",
 				histBackups: "{n} Backup(s)",
@@ -684,6 +685,7 @@
 				loaderLoadingUrl:              'Lade URL...',
 			},
 			en: {
+				histLocalOnly: "Backups on FTP, SMB, SFTP, WebDAV or via URL are not searched.",
 				compareBtn: "⇄ Compare",
 				historyBtn: "🕘 History",
 				bulkRestoreBtn: "♻ Load selection ({n})",
@@ -771,6 +773,7 @@
 				loaderLoadingUrl:              'Loading URL...',
 			},
 			fr: {
+				histLocalOnly: "Les sauvegardes sur FTP, SMB, SFTP, WebDAV ou par URL ne sont pas parcourues.",
 				compareBtn: "⇄ Comparer",
 				historyBtn: "🕘 Historique",
 				bulkRestoreBtn: "♻ Charger la sélection ({n})",
@@ -858,6 +861,7 @@
 				loaderLoadingUrl:              'Chargement de l\'URL...',
 			},
 			es: {
+				histLocalOnly: "No se buscan las copias en FTP, SMB, SFTP, WebDAV o por URL.",
 				compareBtn: "⇄ Comparar",
 				historyBtn: "🕘 Historial",
 				bulkRestoreBtn: "♻ Cargar selección ({n})",
@@ -945,6 +949,7 @@
 				loaderLoadingUrl:              'Cargando URL...',
 			},
 			it: {
+				histLocalOnly: "I backup su FTP, SMB, SFTP, WebDAV o tramite URL non vengono esaminati.",
 				compareBtn: "⇄ Confronta",
 				historyBtn: "🕘 Cronologia",
 				bulkRestoreBtn: "♻ Carica selezione ({n})",
@@ -1032,6 +1037,7 @@
 				loaderLoadingUrl:              'Caricamento URL...',
 			},
 			nl: {
+				histLocalOnly: "Back-ups op FTP, SMB, SFTP, WebDAV of via URL worden niet doorzocht.",
 				compareBtn: "⇄ Vergelijken",
 				historyBtn: "🕘 Geschiedenis",
 				bulkRestoreBtn: "♻ Selectie laden ({n})",
@@ -1119,6 +1125,7 @@
 				loaderLoadingUrl:              'URL laden...',
 			},
 			pl: {
+				histLocalOnly: "Kopie na FTP, SMB, SFTP, WebDAV lub z adresu URL nie są przeszukiwane.",
 				compareBtn: "⇄ Porównaj",
 				historyBtn: "🕘 Historia",
 				bulkRestoreBtn: "♻ Wczytaj zaznaczone ({n})",
@@ -1206,6 +1213,7 @@
 				loaderLoadingUrl:              'Ładowanie URL...',
 			},
 			pt: {
+				histLocalOnly: "Backups em FTP, SMB, SFTP, WebDAV ou via URL não são pesquisados.",
 				compareBtn: "⇄ Comparar",
 				historyBtn: "🕘 Histórico",
 				bulkRestoreBtn: "♻ Carregar seleção ({n})",
@@ -1293,6 +1301,7 @@
 				loaderLoadingUrl:              'A carregar URL...',
 			},
 			ru: {
+				histLocalOnly: "Резервные копии на FTP, SMB, SFTP, WebDAV или по URL не просматриваются.",
 				compareBtn: "⇄ Сравнить",
 				historyBtn: "🕘 История",
 				bulkRestoreBtn: "♻ Загрузить выбранные ({n})",
@@ -1380,6 +1389,7 @@
 				loaderLoadingUrl:              'Загрузка URL...',
 			},
 			uk: {
+				histLocalOnly: "Резервні копії на FTP, SMB, SFTP, WebDAV або за URL не переглядаються.",
 				compareBtn: "⇄ Порівняти",
 				historyBtn: "🕘 Історія",
 				bulkRestoreBtn: "♻ Завантажити вибрані ({n})",
@@ -1467,6 +1477,7 @@
 				loaderLoadingUrl:              'Завантаження URL...',
 			},
 			'zh-cn': {
+				histLocalOnly: "不会搜索 FTP、SMB、SFTP、WebDAV 或 URL 上的备份。",
 				compareBtn: "⇄ 比较",
 				historyBtn: "🕘 历史",
 				bulkRestoreBtn: "♻ 加载所选 ({n})",
@@ -2033,6 +2044,7 @@
 
 		// === Source Config ===
 		let localEnabled = true;
+		let remoteEnabled = false;
 		let jsInstances = [];
 
 		function loadSourceConfig(attempt) {
@@ -2047,6 +2059,7 @@
 					if (TRANSLATIONS[l] && l !== LANG) { LANG = l; applyTranslations(); }
 				}
 				localEnabled = result.localEnabled !== false;
+				remoteEnabled = !!(result.ftpEnabled || result.smbEnabled || result.sftpEnabled || result.webdavEnabled || result.httpEnabled);
 				if (!localEnabled) document.getElementById('localDropdown').style.display = 'none';
 				sendTo('getJsInstances', {}, function(r) { if (r && Array.isArray(r.instances)) jsInstances = r.instances; });
 				if (result.ftpEnabled) document.getElementById('ftpDropdown').style.display = '';
@@ -2918,7 +2931,8 @@
 			});
 			const versions = histGroups.filter(g => g.hash);
 			const distinct = [...new Set(versions.map(g => g.hash))];
-			document.getElementById('histInfo').textContent = t('histInfo').replace('{n}', r.total).replace('{v}', distinct.length);
+			document.getElementById('histInfo').textContent = t('histInfo').replace('{n}', r.total).replace('{v}', distinct.length) +
+				(remoteEnabled ? ' ' + t('histLocalOnly') : '');
 			if (!versions.length) { document.getElementById('histList').innerHTML = '<p>' + t('histNone') + '</p>'; return; }
 			const html = histGroups.map((g, gi) => {
 				const newest = g.files[0], oldest = g.files[g.files.length - 1];
