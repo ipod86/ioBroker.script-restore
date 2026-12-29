@@ -63,6 +63,9 @@
 		.btn-outline-primary:hover, .btn-outline-primary.active { background: var(--primary); color: white; }
 		.btn-outline-success { color: var(--success); border-color: var(--success); }
 		.btn-outline-success:hover, .btn-outline-success.active { background: var(--success); color: white; }
+		.btn-success { background: var(--success); color: white; border-color: var(--success); }
+		.btn-success:hover { background: var(--success-hover); border-color: var(--success-hover); }
+		.btn-success:disabled, .btn-success[disabled] { opacity: 0.6; cursor: default; }
 		.btn-group { display: flex; }
 		.btn-group .btn { border-radius: 0; border-right-width: 0; }
 		.btn-group .btn:first-child { border-radius: 4px 0 0 4px; }
@@ -100,7 +103,7 @@
 
 		/* Sidebar */
 		.sidebar {
-			width: 300px; min-width: 180px; max-width: 60vw;
+			width: 340px; min-width: 180px; max-width: 60vw;
 			display: flex; flex-direction: column;
 			background: white; height: 100%; flex-shrink: 0;
 			border-right: 1px solid var(--border);
@@ -319,12 +322,12 @@
 
 		/* Type Filter Bar */
 		.type-filter-bar {
-			display: flex; gap: 4px; padding: 5px 8px;
+			display: flex; gap: 3px; padding: 5px 8px;
 			border-bottom: 1px solid var(--border); flex-shrink: 0; flex-wrap: wrap;
 		}
 		.btn-type {
 			background: transparent; border: 1px solid #ced4da; border-radius: 3px;
-			padding: 2px 8px; cursor: pointer; font-size: 0.8rem; color: #495057;
+			padding: 2px 6px; cursor: pointer; font-size: 0.8rem; color: #495057;
 			transition: 0.15s; font-family: var(--font-main);
 		}
 		.btn-type:hover { background: #f0f0f0; }
@@ -349,7 +352,8 @@
 		.restore-modal-overlay.open { display: flex; }
 		.restore-modal {
 			background: white; border-radius: 8px; padding: 24px;
-			min-width: 360px; max-width: 520px; width: 90%;
+			min-width: 0; max-width: 520px; width: 90%; box-sizing: border-box;
+			max-height: calc(100vh - 32px); overflow-y: auto;
 			box-shadow: 0 8px 32px rgba(0,0,0,0.25); font-family: var(--font-main);
 		}
 		.restore-modal h3 { margin: 0 0 16px; font-size: 1.1rem; color: #111; }
@@ -415,7 +419,9 @@
 		.hist-row { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-bottom: 1px solid #e5e5e5; font-size: 0.85rem; flex-wrap: wrap; }
 		.hist-row .hist-main { flex: 1; min-width: 220px; }
 		.hist-row .hist-main strong { color: #111; }
-		.hist-row .hist-sub { color: #6c757d; font-size: 0.78rem; word-break: break-all; }
+		.hist-row .hist-sub { color: #6c757d; font-size: 0.78rem; overflow-wrap: anywhere; }
+		.hist-info { margin-top: 4px; font-size: 0.85rem; color: #6c757d; }
+		body.dark .hist-info { color: #9a9ab8; }
 		.hist-row.missing { opacity: 0.6; }
 		.hist-badge { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 0.72rem; margin-left: 6px; background: #d1e7dd; color: #0a3622; }
 		.hist-badge.gone { background: #e9ecef; color: #495057; }
@@ -431,11 +437,24 @@
 		body.dark .rm-bulk-list { color: #aaa; }
 
 		/* Responsive */
+		#backBtn { display: none; }
 		@media (max-width: 768px) {
 			.toolbar { padding: 6px 8px; }
 			.main-container { flex-direction: column; }
 			.sidebar { width: 100% !important; max-width: 100%; height: 40vh; min-height: 120px; border-right: none; border-bottom: 1px solid var(--border); }
-			.resizer { width: 100% !important; height: 4px; cursor: row-resize; }
+			.resizer { display: none; }
+			.sidebar { height: auto; flex: 1; border-bottom: none; }
+			.content-area { display: none; }
+			body.mobile-code .sidebar { display: none; }
+			body.mobile-code .content-area { display: flex; }
+			#backBtn { display: inline-flex; }
+			.toolbar-left { flex-wrap: wrap; }
+			.status-msg { flex-basis: 100%; white-space: normal; }
+			.action-bar { padding: 6px 8px; }
+			.action-bar .btn { padding: 0.3rem 0.55rem; font-size: 0.8rem; }
+			.action-bar .btn-label { display: none; }
+			.restore-modal { width: calc(100vw - 16px); padding: 16px; }
+			.hist-row .hist-main { min-width: 0; flex-basis: 100%; }
 		}
 	</style>
 </head>
@@ -495,7 +514,7 @@
 	<div class="restore-modal-overlay" id="historyOverlay" onclick="closeHistory(event)">
 		<div class="restore-modal wide" onclick="event.stopPropagation()">
 			<h3 id="histTitle"></h3>
-			<div class="restore-modal-preview" id="histInfo"></div>
+			<div class="hist-info" id="histInfo"></div>
 			<div class="hist-list" id="histList"></div>
 			<div class="restore-modal-footer">
 				<button class="btn btn-outline" onclick="closeHistory()" data-i18n="modalCancel">Schließen</button>
@@ -571,13 +590,16 @@
 		<div class="content-area">
 			<div class="action-bar" id="actionBar">
 				<div class="action-bar-inner">
-					<div class="btn-group" id="viewSwitcher"></div>
+					<div style="display:flex;gap:8px;align-items:center;">
+						<button onclick="backToList()" class="btn btn-outline-light" id="backBtn" data-i18n="backToList">← Liste</button>
+						<div class="btn-group" id="viewSwitcher"></div>
+					</div>
 					<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
 						<button onclick="compareWithCurrent()" class="btn btn-outline-light" id="compareBtn" data-i18n="compareBtn">⇄ Vergleichen</button>
 						<button onclick="openHistory()" class="btn btn-outline-light" id="historyBtn" data-i18n="historyBtn">🕘 Verlauf</button>
-						<button onclick="openRestoreModal()" class="btn btn-outline-success" id="restoreBtn" data-i18n="restoreBtn">In ioBroker laden</button>
-						<button onclick="copyCode(this)" class="btn btn-outline-light" data-i18n="copyBtnAction">Code Kopieren</button>
-						<button onclick="downloadActive()" class="btn btn-primary" id="dlBtn" data-i18n="downloadBtn">Download</button>
+						<button onclick="openRestoreModal()" class="btn btn-success" id="restoreBtn" data-i18n="restoreBtn">In ioBroker laden</button>
+						<button onclick="copyCode(this)" class="btn btn-outline-light" data-i18n="copyBtnAction">Code kopieren</button>
+						<button onclick="downloadActive()" class="btn btn-outline-light" id="dlBtn">⬇ <span class="btn-label" data-i18n="downloadBtn">Download</span> <span id="dlExt"></span></button>
 					</div>
 				</div>
 			</div>
@@ -601,6 +623,7 @@
 			de: {
 				diffGraphOnly: "Der erzeugte Code ist gleich, aber die Grafik unterscheidet sich (z. B. Position oder Kommentar). Verglichen wird die Grafik.",
 				histLocalOnly: "Backups auf FTP, SMB, SFTP, WebDAV oder per URL werden nicht durchsucht.",
+				backToList: "← Liste",
 				compareBtn: "⇄ Vergleichen",
 				historyBtn: "🕘 Verlauf",
 				bulkRestoreBtn: "♻ Auswahl laden ({n})",
@@ -647,8 +670,8 @@
 				modalLoaded:       '✓ Geladen!',
 				modalUnknownError: '✗ Unbekannter Fehler',
 				modalErrorPrefix:  '✗ Fehler: ',
-				copyBtn:           'Code Kopieren',
-				copyBtnAction:     'Code Kopieren',
+				copyBtn:           'Code kopieren',
+				copyBtnAction:     'Code kopieren',
 				copied:            '✓ Kopiert!',
 				uploadLabel:       '📂 Backup hochladen',
 				localDropdown:     '🗂️ Lokale Backups ▾',
@@ -690,6 +713,7 @@
 			en: {
 				diffGraphOnly: "The generated code is the same, but the diagram differs (e.g. position or comment). The diagram is compared.",
 				histLocalOnly: "Backups on FTP, SMB, SFTP, WebDAV or via URL are not searched.",
+				backToList: "← List",
 				compareBtn: "⇄ Compare",
 				historyBtn: "🕘 History",
 				bulkRestoreBtn: "♻ Load selection ({n})",
@@ -779,6 +803,7 @@
 			fr: {
 				diffGraphOnly: "Le code généré est identique, mais le diagramme diffère (p. ex. position ou commentaire). Le diagramme est comparé.",
 				histLocalOnly: "Les sauvegardes sur FTP, SMB, SFTP, WebDAV ou par URL ne sont pas parcourues.",
+				backToList: "← Liste",
 				compareBtn: "⇄ Comparer",
 				historyBtn: "🕘 Historique",
 				bulkRestoreBtn: "♻ Charger la sélection ({n})",
@@ -868,6 +893,7 @@
 			es: {
 				diffGraphOnly: "El código generado es igual, pero el diagrama difiere (p. ej. posición o comentario). Se compara el diagrama.",
 				histLocalOnly: "No se buscan las copias en FTP, SMB, SFTP, WebDAV o por URL.",
+				backToList: "← Lista",
 				compareBtn: "⇄ Comparar",
 				historyBtn: "🕘 Historial",
 				bulkRestoreBtn: "♻ Cargar selección ({n})",
@@ -957,6 +983,7 @@
 			it: {
 				diffGraphOnly: "Il codice generato è uguale, ma il diagramma è diverso (ad es. posizione o commento). Viene confrontato il diagramma.",
 				histLocalOnly: "I backup su FTP, SMB, SFTP, WebDAV o tramite URL non vengono esaminati.",
+				backToList: "← Elenco",
 				compareBtn: "⇄ Confronta",
 				historyBtn: "🕘 Cronologia",
 				bulkRestoreBtn: "♻ Carica selezione ({n})",
@@ -1046,6 +1073,7 @@
 			nl: {
 				diffGraphOnly: "De gegenereerde code is gelijk, maar het diagram verschilt (bijv. positie of opmerking). Het diagram wordt vergeleken.",
 				histLocalOnly: "Back-ups op FTP, SMB, SFTP, WebDAV of via URL worden niet doorzocht.",
+				backToList: "← Lijst",
 				compareBtn: "⇄ Vergelijken",
 				historyBtn: "🕘 Geschiedenis",
 				bulkRestoreBtn: "♻ Selectie laden ({n})",
@@ -1135,6 +1163,7 @@
 			pl: {
 				diffGraphOnly: "Wygenerowany kod jest taki sam, ale diagram się różni (np. położenie lub komentarz). Porównywany jest diagram.",
 				histLocalOnly: "Kopie na FTP, SMB, SFTP, WebDAV lub z adresu URL nie są przeszukiwane.",
+				backToList: "← Lista",
 				compareBtn: "⇄ Porównaj",
 				historyBtn: "🕘 Historia",
 				bulkRestoreBtn: "♻ Wczytaj zaznaczone ({n})",
@@ -1224,6 +1253,7 @@
 			pt: {
 				diffGraphOnly: "O código gerado é igual, mas o diagrama difere (p. ex. posição ou comentário). O diagrama é comparado.",
 				histLocalOnly: "Backups em FTP, SMB, SFTP, WebDAV ou via URL não são pesquisados.",
+				backToList: "← Lista",
 				compareBtn: "⇄ Comparar",
 				historyBtn: "🕘 Histórico",
 				bulkRestoreBtn: "♻ Carregar seleção ({n})",
@@ -1313,6 +1343,7 @@
 			ru: {
 				diffGraphOnly: "Сгенерированный код одинаков, но схема отличается (например, положение или комментарий). Сравнивается схема.",
 				histLocalOnly: "Резервные копии на FTP, SMB, SFTP, WebDAV или по URL не просматриваются.",
+				backToList: "← Список",
 				compareBtn: "⇄ Сравнить",
 				historyBtn: "🕘 История",
 				bulkRestoreBtn: "♻ Загрузить выбранные ({n})",
@@ -1402,6 +1433,7 @@
 			uk: {
 				diffGraphOnly: "Згенерований код однаковий, але схема відрізняється (наприклад, положення або коментар). Порівнюється схема.",
 				histLocalOnly: "Резервні копії на FTP, SMB, SFTP, WebDAV або за URL не переглядаються.",
+				backToList: "← Список",
 				compareBtn: "⇄ Порівняти",
 				historyBtn: "🕘 Історія",
 				bulkRestoreBtn: "♻ Завантажити вибрані ({n})",
@@ -1491,6 +1523,7 @@
 			'zh-cn': {
 				diffGraphOnly: "生成的代码相同，但图形不同（例如位置或注释）。比较的是图形。",
 				histLocalOnly: "不会搜索 FTP、SMB、SFTP、WebDAV 或 URL 上的备份。",
+				backToList: "← 列表",
 				compareBtn: "⇄ 比较",
 				historyBtn: "🕘 历史",
 				bulkRestoreBtn: "♻ 加载所选 ({n})",
@@ -2068,7 +2101,8 @@
 			attempt = attempt || 0;
 			sendTo('getSourceConfig', {}, function(result) {
 				if (!result || result.error) {
-					if (attempt < 10) setTimeout(function() { loadSourceConfig(attempt + 1); }, 500);
+					// the adapter may just be (re)starting: keep asking for about 30 s
+					if (attempt < 30) setTimeout(function() { loadSourceConfig(attempt + 1); }, 1000);
 					return;
 				}
 				if (result.language) {
@@ -2248,6 +2282,7 @@
 
 		function loadScripts(scripts) {
 			scriptsData = scripts;
+			document.body.classList.remove('mobile-code');
 			cur = { index: -1 };
 			selectedIndices.clear();
 			updateSelectionButtons();
@@ -2424,8 +2459,18 @@
 			try { return JSON.stringify(JSON.parse(s), null, 2); } catch { return s; }
 		}
 
+		function isPhone() { return window.matchMedia('(max-width: 768px)').matches; }
+
+		// phone: the list fills the screen, a tapped script opens the code as its own view
+		function backToList() {
+			document.body.classList.remove('mobile-code');
+			const el = document.querySelector('.script-item.active');
+			if (el) el.scrollIntoView({ block: 'center' });
+		}
+
 		function selectScript(idx) {
 			cur.index = idx;
+			if (isPhone()) document.body.classList.add('mobile-code');
 			document.querySelectorAll('.script-item').forEach(el => {
 				el.classList.toggle('active', parseInt(el.dataset.index) === idx);
 			});
@@ -2456,9 +2501,9 @@
 
 			const vs = document.getElementById('viewSwitcher');
 			vs.innerHTML = '<button onclick="showView(\'src\')" class="btn btn-outline-light" id="btn-src">' + (cur.type === 'TypeScript' ? 'TS' : 'JS') + '</button>';
-			if (cur.xml) vs.innerHTML += '<button onclick="showView(\'xml\')" class="btn btn-outline-primary" id="btn-xml">BLOCKLY</button>';
-			if (cur.rule) vs.innerHTML += '<button onclick="showView(\'rule\')" class="btn btn-outline-success" id="btn-rule">RULES</button>';
-			if (cur.fbd) vs.innerHTML += '<button onclick="showView(\'fbd\')" class="btn btn-outline-primary" id="btn-fbd">FBD</button>';
+			if (cur.xml) vs.innerHTML += '<button onclick="showView(\'xml\')" class="btn btn-outline-light" id="btn-xml">BLOCKLY</button>';
+			if (cur.rule) vs.innerHTML += '<button onclick="showView(\'rule\')" class="btn btn-outline-light" id="btn-rule">RULES</button>';
+			if (cur.fbd) vs.innerHTML += '<button onclick="showView(\'fbd\')" class="btn btn-outline-light" id="btn-fbd">FBD</button>';
 
 			showView(cur.xml ? 'xml' : (cur.rule ? 'rule' : (cur.fbd ? 'fbd' : 'src')));
 		}
@@ -2575,11 +2620,12 @@
 			const hl = v === 'xml' ? hlXML(txt) : (v === 'rule' || v === 'fbd') ? hlJSON(txt) : hlJS(txt);
 			document.getElementById('codeContainer').innerHTML =
 				hl.split('\n').map(l => '<span class="code-line">' + (l || ' ') + '</span>').join('');
-			const dlBtn = document.getElementById('dlBtn');
-			if (v === 'diff') dlBtn.textContent = 'DL .diff';
-			else if (v === 'xml') dlBtn.textContent = 'DL .xml';
-			else if (v === 'rule' || v === 'fbd') dlBtn.textContent = 'DL .json';
-			else dlBtn.textContent = cur.type === 'TypeScript' ? 'DL .ts' : 'DL .js';
+			setDlExt(v === 'xml' ? '.xml' : (v === 'rule' || v === 'fbd') ? '.json' : cur.type === 'TypeScript' ? '.ts' : '.js');
+			document.getElementById('compareBtn').classList.remove('active');
+		}
+
+		function setDlExt(ext) {
+			document.getElementById('dlExt').textContent = ext;
 		}
 
 		function copyCode(btn) {
@@ -2885,7 +2931,8 @@
 			box.className = 'code-display';
 			document.querySelectorAll('#viewSwitcher button').forEach(b => b.classList.remove('active'));
 			cur.activeView = 'diff';
-			document.getElementById('dlBtn').textContent = 'DL .diff';
+			setDlExt('.diff');
+			document.getElementById('compareBtn').classList.add('active');
 			if (!res) { cur.diff = ''; box.innerHTML = '<div class="diff-info">' + t('diffTooBig') + '</div>'; return; }
 			const { ops, a, b } = res;
 			const add = ops.filter(o => o.t === '+').length, del = ops.filter(o => o.t === '-').length;
@@ -2930,6 +2977,7 @@
 					const box = document.getElementById('codeContainer');
 					document.querySelectorAll('#viewSwitcher button').forEach(b => b.classList.remove('active'));
 					cur.activeView = 'diff'; cur.diff = '';
+					document.getElementById('compareBtn').classList.add('active');
 					box.innerHTML = '<div class="diff-info">' + t('diffNotExists') + '</div>';
 					return;
 				}
@@ -2992,7 +3040,7 @@
 				const hasOlder = histGroups.slice(gi + 1).some(x => x.hash);
 				return '<div class="hist-row"><div class="hist-main"><strong>' + range + '</strong>' +
 					(isCurrent ? '<span class="hist-badge">' + t('histCurrent') + '</span>' : '') +
-					'<div class="hist-sub">' + count + ' · ' + escapeHTML(newest.file) + '</div></div>' +
+					'<div class="hist-sub" title="' + escapeHTML(g.files.map(f => f.file).join('\n')) + '">' + count + '</div></div>' +
 					'<button class="btn btn-outline" onclick="histOpen(' + gi + ')">' + t('histOpen') + '</button>' +
 					(isCurrent ? '' : '<button class="btn btn-outline" onclick="histDiffCurrent(' + gi + ')">' + t('histDiffCurrent') + '</button>') +
 					(hasOlder ? '<button class="btn btn-outline" onclick="histDiffPrev(' + gi + ')">' + t('histDiffPrev') + '</button>' : '') +

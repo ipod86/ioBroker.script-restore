@@ -84,6 +84,7 @@ The archive is parsed entirely in the browser — no files are written to disk d
 	### **WORK IN PROGRESS**
 -->
 ### **WORK IN PROGRESS**
+* (ipod86) improved: tab layout on phones (list and code as separate views) and clearer buttons
 * (ipod86) feat: compare a script from the backup with the current script in ioBroker
 * (ipod86) feat: history of a script across all local backups
 * (ipod86) feat: restore several selected scripts at once
