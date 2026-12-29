@@ -108,18 +108,6 @@ Das Archiv wird vollständig im Browser geparst — beim Durchsuchen werden kein
 * (ipod86) feat: Schaltfläche für Backup-Pfad-Vorschlag
 * (ipod86) fix: jsonConfig sendTo Ergebnisformat-Validierung
 
-### 0.1.9 (2026-07-17)
-* (ipod86) feat: Checkbox-Mehrfachauswahl für ZIP-Export — ☐ anklicken zum Markieren, Skript-Klick zeigt nur an
-* (ipod86) feat: Import von scripts.zip (unser Adapter-Export) und JS-Adapter-Backup-ZIP (2026-07-17-scripts.zip)
-* (ipod86) fix: Spaltenausrichtung der Skriptliste (Checkbox, Symbol, Name) mit Flex-Layout
-
-### 0.1.8 (2026-07-15)
-* (ipod86) fix: Objekt-IDs aus Backup-Pfaden bereinigt (ungültige ioBroker-State-IDs verhindern)
-* (ipod86) fix: 30s Timeout für HTTP-URL-Download
-* (ipod86) fix: JSZip lokal im Admin-Tab eingebunden — keine CDN-Abhängigkeit
-* (ipod86) fix: ZIP-Export in allen Browsern repariert (Script-Tag-Laden, DOM-Append vor Click)
-* (ipod86) fix: postinstall-Script aus package.json entfernt (E0093)
-
 Ältere Changelogs sind in [CHANGELOG_OLD.md](CHANGELOG_OLD.md) verfügbar.
 
 ## Lizenz
